@@ -408,7 +408,7 @@ export default function Explorer() {
                 <SkeletonRows rows={4} />
               ) : (
                 <Chart
-                  option={
+                  option={() =>
                     shaped.series.length > 0
                       ? chartOption(shaped, "area", "", {
                           legend: false,

@@ -8,10 +8,10 @@ import {
   Send,
   Settings2,
   ShieldCheck,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
+import { LogoGlyph } from "./components/Logo";
 import "./assistant.css";
 
 type Action = {
@@ -438,7 +438,7 @@ export default function Assistant(props: Props) {
     <aside className="assistant-panel" aria-label="FluxDB assistant">
       <header className="assistant-header">
         <div className="assistant-mark">
-          <Sparkles size={20} />
+          <LogoGlyph size={28} />
         </div>
         <div>
           <h2>FluxDB Copilot</h2>
@@ -589,10 +589,6 @@ export default function Assistant(props: Props) {
       >
         {entries.length === 0 && (
           <div className="assistant-welcome">
-            <div className="assistant-orbit">
-              <Sparkles size={28} />
-            </div>
-            <span>BUILT FOR YOUR WORKSPACE</span>
             <h3>What would you like to do?</h3>
             <p>
               Explore your schema, turn a question into SQL, or prepare a
@@ -665,10 +661,10 @@ export default function Assistant(props: Props) {
                   <div className="assistant-action-title">
                     <span>
                       {destructive
-                        ? "DESTRUCTIVE"
+                        ? "Destructive"
                         : mutating
-                          ? "REVIEW REQUIRED"
-                          : "READ ONLY"}
+                          ? "Review required"
+                          : "Read only"}
                     </span>
                     {state?.state === "done" && <Check size={16} />}
                   </div>

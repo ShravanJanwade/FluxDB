@@ -23,7 +23,7 @@ import {
   Bot,
   BookOpen,
   Building2,
-  ChevronRight,
+  Clock,
   Database,
   FolderKanban,
   Gauge,
@@ -36,13 +36,12 @@ import {
   Search,
   Server,
   Settings,
-  Sparkles,
   Table2,
   Terminal,
   Users,
   X,
 } from "lucide-react";
-import { Logo, LogoGlyph } from "../components/Logo";
+import { Logo } from "../components/Logo";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { Menu, Modal, Spinner, useLoader } from "../components/ui";
 import { api } from "../lib/api";
@@ -239,7 +238,7 @@ export default function Shell() {
         <aside className="sidebar" aria-label="Workspace navigation">
           <div className="sidebar-top">
             <Link to="/" className="sidebar-brand" aria-label="FluxDB home">
-              <Logo size={24} />
+              <Logo size={22} />
             </Link>
             <button
               type="button"
@@ -382,7 +381,9 @@ export default function Shell() {
             </button>
             <nav className="crumbs" aria-label="Breadcrumb">
               <span>{detail.data.org.name}</span>
-              <ChevronRight size={14} aria-hidden />
+              <span className="crumb-sep" aria-hidden>
+                /
+              </span>
               <strong>{project.name}</strong>
               {project.demo && (
                 <span className="badge badge-accent">Demo · read-only</span>
@@ -405,7 +406,7 @@ export default function Shell() {
                 page={location.pathname.split("/").pop() ?? "overview"}
               />
               <Link className="btn btn-sm" to={`${root}/query`}>
-                <Sparkles size={15} aria-hidden /> Run a query
+                <Terminal size={14} aria-hidden /> Run a query
               </Link>
             </div>
           </header>
@@ -580,12 +581,12 @@ function ProjectSwitcher({
 function GuestBanner({ expiresAt }: { expiresAt: number | null }) {
   return (
     <div className="guest-banner">
-      <LogoGlyph size={18} />
+      <Clock size={15} aria-hidden />
       <span>
         You are exploring as a guest. Your sandbox and everything in it is
         removed {expiresAt ? relative(expiresAt) : "within 24 hours"}.
       </span>
-      <Link className="btn btn-sm btn-primary" to="/signup">
+      <Link className="btn btn-sm" to="/signup">
         Keep this work — create an account
       </Link>
     </div>

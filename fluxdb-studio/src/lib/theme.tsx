@@ -60,12 +60,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const appearance: Appearance = preference === "system" ? system : preference;
 
-  useEffect(() => {
+  // Applied during render rather than in an effect. Effects run children
+  // first, so anything a child reads from the stylesheet while rendering, such
+  // as a chart's colours, would otherwise still see the previous theme.
+  if (
+    typeof document !== "undefined" &&
+    document.documentElement.dataset.theme !== appearance
+  ) {
     document.documentElement.dataset.theme = appearance;
+  }
+
+  useEffect(() => {
     // Keep the browser chrome in step with the page on mobile.
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", appearance === "dark" ? "#0a0c12" : "#ffffff");
+      ?.setAttribute("content", appearance === "dark" ? "#111112" : "#fcfcfb");
   }, [appearance]);
 
   const setPreference = useCallback((next: ThemePreference) => {

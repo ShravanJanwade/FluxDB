@@ -356,12 +356,11 @@ export default function QueryWorkspace() {
                   </div>
                 )}
                 <Chart
-                  option={chartOption(
-                    shaped,
-                    shaped.hasTime ? "line" : "bar",
-                    "",
-                    { window: windowOf(result) },
-                  )}
+                  option={() =>
+                    chartOption(shaped, shaped.hasTime ? "line" : "bar", "", {
+                      window: windowOf(result),
+                    })
+                  }
                   height={330}
                 />
               </>

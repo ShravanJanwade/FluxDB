@@ -81,6 +81,8 @@ type ChartInk = {
   grid: string;
   surface: string;
   border: string;
+  font: string;
+  mono: string;
 };
 
 function ink(): ChartInk {
@@ -90,7 +92,9 @@ function ink(): ChartInk {
       muted: "#6b7789",
       grid: "#e3e8f1",
       surface: "#ffffff",
-      border: "#ccd4e2",
+      border: "#d4d4d0",
+      font: "Geist, system-ui, sans-serif",
+      mono: "'Geist Mono', ui-monospace, monospace",
     };
   }
   const styles = getComputedStyle(document.documentElement);
@@ -101,7 +105,9 @@ function ink(): ChartInk {
     muted: read("--text-muted", "#6b7789"),
     grid: read("--border", "#e3e8f1"),
     surface: read("--surface-raised", "#ffffff"),
-    border: read("--border-strong", "#ccd4e2"),
+    border: read("--border-strong", "#d4d4d0"),
+    font: read("--font", "Geist, system-ui, sans-serif"),
+    mono: read("--font-mono", "'Geist Mono', ui-monospace, monospace"),
   };
 }
 
@@ -248,8 +254,10 @@ const baseTooltip = (theme: ChartInk) => ({
   backgroundColor: theme.surface,
   borderColor: theme.border,
   borderWidth: 1,
-  padding: [8, 12] as [number, number],
-  textStyle: { color: theme.text, fontSize: 12 },
+  padding: [8, 10] as [number, number],
+  textStyle: { color: theme.text, fontSize: 12, fontFamily: theme.font },
+  extraCssText:
+    "border-radius: 8px; box-shadow: 0 12px 28px -8px rgba(0,0,0,0.22);",
   axisPointer: { type: "line" as const, lineStyle: { color: theme.border } },
   confine: true,
 });
@@ -301,6 +309,7 @@ export function chartOption(
     axisLabel: {
       color: theme.muted,
       fontSize: 11,
+      fontFamily: theme.mono,
       formatter: (value: number) =>
         `${decimal(value)}${unit ? ` ${unit}` : ""}`,
     },
@@ -317,7 +326,7 @@ export function chartOption(
         itemWidth: 9,
         itemHeight: 9,
         itemGap: 14,
-        textStyle: { color: theme.muted, fontSize: 11 },
+        textStyle: { color: theme.muted, fontSize: 11, fontFamily: theme.font },
       }
     : { show: false };
 
@@ -327,9 +336,30 @@ export function chartOption(
     const axisSpan = options.window
       ? options.window.to - options.window.from
       : shaped.spanMs;
+    // Each line ends in its newest value, the figure a time series is read
+    // for. Only where there is room for it to stay legible: a few series on a
+    // full-size chart.
+    const endText = (value: number) =>
+      `${decimal(value)}${unit ? ` ${unit}` : ""}`;
+    const endLabels =
+      kind !== "bar" && !options.compact && shaped.series.length <= 3;
+    const endWidth = endLabels
+      ? Math.max(
+          0,
+          ...shaped.series.map((series) => {
+            const last = series.points[series.points.length - 1];
+            return last ? endText(last[1]).length : 0;
+          }),
+        ) *
+          7 +
+        18
+      : 0;
     return {
       color: colours,
-      grid,
+      textStyle: { fontFamily: theme.font },
+      grid: endLabels
+        ? { ...grid, right: Math.max(grid.right, endWidth) }
+        : grid,
       legend,
       tooltip: {
         ...baseTooltip(theme),
@@ -343,6 +373,7 @@ export function chartOption(
         axisLabel: {
           color: theme.muted,
           fontSize: 11,
+          fontFamily: theme.mono,
           hideOverlap: true,
           formatter: (value: number) => axisLabel(value, axisSpan),
         },
@@ -359,15 +390,31 @@ export function chartOption(
           type: kind === "bar" ? "bar" : "line",
           data: series.points,
           showSymbol: false,
-          smooth: kind !== "bar" ? 0.18 : undefined,
+          smooth: false,
           // Set explicitly rather than left to the palette's cycle, so the
           // colour follows the entity.
           color: colour,
           itemStyle: { color: colour },
-          lineStyle: { width: 2, color: colour },
+          lineStyle: { width: 1.5, color: colour },
           emphasis: { focus: "series" as const },
           areaStyle:
-            kind === "area" ? { opacity: 0.16, color: colour } : undefined,
+            kind === "area" ? { opacity: 0.08, color: colour } : undefined,
+          endLabel: endLabels
+            ? {
+                show: true,
+                color: colour,
+                fontFamily: theme.mono,
+                fontSize: 11,
+                distance: 6,
+                formatter: (params: { value?: unknown }) => {
+                  const point = params.value as [number, number] | undefined;
+                  return point ? endText(point[1]) : "";
+                },
+              }
+            : undefined,
+          labelLayout: endLabels
+            ? { moveOverlap: "shiftY" as const }
+            : undefined,
         };
       }),
     };
@@ -375,6 +422,7 @@ export function chartOption(
 
   return {
     color: colours,
+    textStyle: { fontFamily: theme.font },
     grid: { ...grid, top: showLegend ? 34 : 14 },
     legend,
     tooltip: {
@@ -390,6 +438,7 @@ export function chartOption(
       axisLabel: {
         color: theme.muted,
         fontSize: 11,
+        fontFamily: theme.mono,
         interval: 0,
         hideOverlap: true,
       },
@@ -406,7 +455,7 @@ export function chartOption(
       itemStyle: {
         // Rounded data-ends anchored to the baseline, and a surface-coloured
         // gap so adjacent bars read as separate marks.
-        borderRadius: [4, 4, 0, 0],
+        borderRadius: [3, 3, 0, 0],
         color: colours[index % colours.length],
         borderColor: theme.surface,
         borderWidth: 1,
@@ -431,9 +480,9 @@ export function sparklineOption(points: [number, number][]): EChartsOption {
         type: "line",
         data: points,
         showSymbol: false,
-        smooth: 0.3,
-        lineStyle: { width: 1.6 },
-        areaStyle: { opacity: 0.14 },
+        smooth: false,
+        lineStyle: { width: 1.5 },
+        areaStyle: { opacity: 0.08 },
       },
     ],
   };
@@ -449,6 +498,7 @@ export function latencyOption(
     buckets.length > 1 ? buckets[buckets.length - 1].at - buckets[0].at : 0;
   return {
     color: [colours[0], colours[1], colours[3]],
+    textStyle: { fontFamily: theme.font },
     grid: { left: 4, right: 8, top: 30, bottom: 4, containLabel: true },
     legend: {
       top: 0,
@@ -456,7 +506,7 @@ export function latencyOption(
       icon: "roundRect",
       itemWidth: 9,
       itemHeight: 9,
-      textStyle: { color: theme.muted, fontSize: 11 },
+      textStyle: { color: theme.muted, fontSize: 11, fontFamily: theme.font },
     },
     tooltip: {
       ...baseTooltip(theme),
@@ -467,6 +517,7 @@ export function latencyOption(
       axisLabel: {
         color: theme.muted,
         fontSize: 11,
+        fontFamily: theme.mono,
         hideOverlap: true,
         formatter: (value: number) => axisLabel(value, spanMs),
       },
@@ -478,6 +529,7 @@ export function latencyOption(
       axisLabel: {
         color: theme.muted,
         fontSize: 11,
+        fontFamily: theme.mono,
         formatter: (value: number) => `${decimal(value)} ms`,
       },
       splitLine: { lineStyle: { color: theme.grid, type: "dashed" } },
@@ -488,8 +540,8 @@ export function latencyOption(
       name: key,
       type: "line",
       showSymbol: false,
-      smooth: 0.2,
-      lineStyle: { width: 1.8 },
+      smooth: false,
+      lineStyle: { width: 1.5 },
       data: buckets.map((bucket) => [bucket.at, bucket[key]]),
     })),
   };
@@ -510,6 +562,7 @@ export function requestsOption(
   const danger = styles?.getPropertyValue("--danger").trim() || "#dc2626";
   return {
     color: [success, danger],
+    textStyle: { fontFamily: theme.font },
     grid: { left: 4, right: 8, top: 30, bottom: 4, containLabel: true },
     legend: {
       top: 0,
@@ -517,7 +570,7 @@ export function requestsOption(
       icon: "roundRect",
       itemWidth: 9,
       itemHeight: 9,
-      textStyle: { color: theme.muted, fontSize: 11 },
+      textStyle: { color: theme.muted, fontSize: 11, fontFamily: theme.font },
     },
     tooltip: { ...baseTooltip(theme), axisPointer: { type: "shadow" } },
     xAxis: {
@@ -525,6 +578,7 @@ export function requestsOption(
       axisLabel: {
         color: theme.muted,
         fontSize: 11,
+        fontFamily: theme.mono,
         hideOverlap: true,
         formatter: (value: number) => axisLabel(value, spanMs),
       },
@@ -534,7 +588,7 @@ export function requestsOption(
     yAxis: {
       type: "value",
       minInterval: 1,
-      axisLabel: { color: theme.muted, fontSize: 11 },
+      axisLabel: { color: theme.muted, fontSize: 11, fontFamily: theme.mono },
       splitLine: { lineStyle: { color: theme.grid, type: "dashed" } },
       axisLine: { show: false },
       axisTick: { show: false },
