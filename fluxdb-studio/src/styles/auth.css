@@ -175,136 +175,88 @@
   color: var(--success);
 }
 
-/* ---------- the product beside the form ---------- */
+/* ---------- the brand side ----------
+   The front page's world (green-black and bone, inverted in light mode)
+   with the same product tour as its hero, so signing in feels like the next
+   step from the page you came from. */
 
 .auth-aside {
+  position: relative;
   display: grid;
   place-items: center;
-  padding: var(--space-10) var(--space-8);
-  background: var(--bg-sunken);
-  border-left: 1px solid var(--border);
+  padding: var(--space-12) var(--space-10);
+  background: var(--m-bg);
+  color: var(--m-ink);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.auth-aside::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(
+      70% 55% at 50% 0%,
+      color-mix(in oklab, var(--m-accent) 14%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      50% 40% at 100% 100%,
+      color-mix(in oklab, var(--m-accent) 8%, transparent),
+      transparent
+    );
+  pointer-events: none;
 }
 
 .auth-aside-inner {
   width: 100%;
-  max-width: 480px;
+  max-width: 560px;
+  display: grid;
+  gap: var(--space-8);
 }
 
 .auth-aside h2 {
-  font-size: var(--text-xl);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
+  max-width: 24ch;
+  font-size: var(--text-2xl);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: var(--m-ink);
 }
 
 .auth-aside h2 span {
-  color: var(--text-muted);
+  color: var(--m-muted);
 }
 
-.auth-aside-note {
-  margin-top: var(--space-4);
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  max-width: 46ch;
+.auth-aside .m-collage {
+  height: min(64vh, 600px);
 }
 
-.auth-preview {
-  margin-top: var(--space-6);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
+/* ---------- the quiet row under the form ---------- */
 
-.auth-preview-head {
+.auth-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 40px;
-  padding: 0 var(--space-3) 0 var(--space-4);
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-4);
   font-size: var(--text-sm);
-  font-weight: 500;
 }
 
-.auth-preview-sql {
-  margin: 0;
-  padding: 10px var(--space-4);
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-sunken);
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  line-height: 1.7;
-  white-space: pre-wrap;
-}
-
-.auth-preview-sql b {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.auth-preview-chart {
-  display: block;
-  width: 100%;
-  height: auto;
-  padding: var(--space-3) var(--space-4) var(--space-2);
-}
-
-.auth-preview-grid {
-  stroke: var(--border);
-  stroke-width: 1;
-  stroke-dasharray: 3 4;
-}
-
-.auth-preview-threshold {
-  stroke: var(--danger);
-  stroke-width: 1;
-  stroke-dasharray: 5 4;
-  opacity: 0.7;
-}
-
-.auth-preview-end,
-.auth-preview-axis {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-variant-numeric: tabular-nums;
-}
-
-.auth-preview-axis {
-  fill: var(--text-muted);
-}
-
-.auth-preview-foot {
+.auth-foot nav {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  min-height: 38px;
-  padding: 6px var(--space-4);
-  border-top: 1px solid var(--border);
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
+  gap: var(--space-5);
 }
 
-.auth-preview-foot span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.auth-preview-foot i {
-  width: 8px;
-  height: 2px;
-  border-radius: 1px;
-}
-
-.auth-preview-meta {
-  margin-left: auto;
+.auth-foot a {
   color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  transition: color var(--transition);
+}
+
+.auth-foot a:hover {
+  color: var(--text);
+  text-decoration: none;
 }
 
 @media (max-width: 960px) {

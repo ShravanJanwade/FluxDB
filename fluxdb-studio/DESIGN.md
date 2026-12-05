@@ -61,7 +61,7 @@ glass.
 | Toasts | Rise 12px and fade, 360ms |
 | Mobile drawer | Slide, 280ms `--ease-drawer` |
 | Command palette | None: it is opened from the keyboard many times a day |
-| Front page | The hero rises once on load, and the product shot's chart is drawn in left to right like a recorder pen |
+| Front page | The hero rises once on load; its collage crossfades between sets every 2.8 s (with a pause control); the engine section pins for one screen of scroll; the statement word ripples under the pointer |
 
 Everything that moves has a `prefers-reduced-motion` fallback that keeps the
 content visible and drops the movement.
@@ -76,3 +76,25 @@ content visible and drops the movement.
   tabular figures.
 - **Proposals from the agent:** a dashed frame for a change that has not
   happened yet. A destructive proposal is framed in red all the way round.
+
+## The front page and sign-in
+
+The front page has its own world, dealt by the taste kit
+(`~/.agents/skills/design-taste-frontend`) for a developer tool, and the
+sign-in screen's brand side shares it:
+
+- **Palette:** green-black and bone (`--m-*` in `tokens.css`). Dark is
+  `#161c1a` with bone ink and a sage accent `#9fc7b8`. Light is the inverse:
+  bone `#e3e2da` with green-black ink.
+- **Type:** Geist at weight 500 with tight tracking.
+- **Buttons:** pills. The secondary pill is tonal, not outlined.
+- **Hero:** the triptych. The headline sits on the left, a collage of real
+  console pieces in the middle, and one large button on the right.
+- **Navigation:** a mega-menu bar. On a phone it becomes a full-screen sheet.
+- **Rhythm:** sections are separated by space, one screen each at desktop
+  sizes.
+- **Moments:** two only. The engine section pins while its three steps open,
+  and the statement word ripples under the pointer.
+- **The one effect:** a still grain ground on one collage piece.
+- **Copy:** the main action reads "Try the live demo" in the bar, the hero
+  and the close. The copy passes the kit's `copy-lint` with no warnings.

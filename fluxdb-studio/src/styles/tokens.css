@@ -66,6 +66,22 @@
   --primary-hover: #34342f;
   --on-primary: #ffffff;
 
+  /* The front page's world, shared with the sign-in screen: the taste kit's
+     green-black-and-bone palette. Dark is green-black with bone ink and a
+     sage accent; light is its inverse, bone paper with green-black ink. */
+  --m-bg: #e3e2da;
+  --m-surface: #d6d5ce;
+  --m-raised: #f4f3ee;
+  --m-ink: #161c1a;
+  --m-secondary: #3a403c;
+  --m-muted: #4f5550;
+  --m-line: #cdccc4;
+  --m-line-strong: #b9b8b0;
+  --m-accent: #2b5a4b;
+  --m-action: #161c1a;
+  --m-action-hover: #2a332f;
+  --m-action-ink: #e3e2da;
+
   /* Code panels on the front page and in the docs are ink in both themes. */
   --code-bg: #18181a;
   --code-raised: #2a2a2d;
@@ -192,6 +208,19 @@
   --primary: #ececeb;
   --primary-hover: #ffffff;
   --on-primary: #111112;
+
+  --m-bg: #161c1a;
+  --m-surface: #1f2725;
+  --m-raised: #1c2321;
+  --m-ink: #e3e2da;
+  --m-secondary: #b7beb5;
+  --m-muted: #8e948d;
+  --m-line: #29312e;
+  --m-line-strong: #3a4440;
+  --m-accent: #9fc7b8;
+  --m-action: #9fc7b8;
+  --m-action-hover: #b4d6c9;
+  --m-action-ink: #161c1a;
 
   --code-bg: #0c0c0d;
   --code-raised: #222225;
@@ -396,6 +425,82 @@ input[type="radio"] {
 /* ==========================================================================
    Primitives shared by the front page, the console and the docs
    ========================================================================== */
+
+/* The theme control: a segmented control whose thumb slides to the chosen
+   option. Shared by the front page, sign-in, the docs and the console, so it
+   lives here rather than in a stylesheet only some of them load. */
+.theme-toggle {
+  --theme-cell: 28px;
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--theme-cell);
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--bg-sunken);
+  isolation: isolate;
+}
+
+.theme-toggle-compact {
+  --theme-cell: 26px;
+}
+
+/* On a touch screen the three options are thumb-sized. */
+@media (pointer: coarse) {
+  .theme-toggle,
+  .theme-toggle-compact {
+    --theme-cell: 40px;
+  }
+}
+
+.theme-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  z-index: -1;
+  width: var(--theme-cell);
+  height: calc(100% - 4px);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 1px 2px rgba(0, 0, 0, 0.08);
+  transform: translateX(calc(var(--theme-index, 0) * var(--theme-cell)));
+  transition: transform 260ms var(--ease-out);
+}
+
+.theme-toggle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--theme-cell);
+  height: calc(var(--theme-cell) - 4px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--transition);
+}
+
+.theme-toggle button:hover,
+.theme-toggle button.is-selected {
+  color: var(--text);
+}
+
+.theme-toggle button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+  border-radius: var(--radius-full);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle-thumb {
+    transition: none;
+  }
+}
 
 /* The wordmark. */
 .logo {

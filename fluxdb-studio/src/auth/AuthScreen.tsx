@@ -16,6 +16,7 @@ import {
 } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Github, Loader2, Play } from "lucide-react";
 import { Logo } from "../components/Logo";
+import { HeroCollage } from "../marketing/collage";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { ApiError } from "../lib/api";
 import { useSession } from "../lib/session";
@@ -109,14 +110,13 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
       <div className="auth-form-side">
         <header className="auth-top">
           <Link to="/" aria-label="FluxDB home">
-            <Logo />
+            <Logo size={24} />
           </Link>
-          <ThemeToggle compact />
         </header>
 
         <main className="auth-panel">
           <h1>
-            {mode === "signup" ? "Create your workspace" : "Welcome back"}
+            {mode === "signup" ? "Create your workspace" : "Sign in to FluxDB"}
           </h1>
           <p className="auth-sub">
             {mode === "signup"
@@ -144,7 +144,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
             )}
             {busy === "guest"
               ? "Preparing your sandbox…"
-              : "Explore the demo instead"}
+              : "Try the demo instead"}
           </button>
           <p className="auth-demo-note">
             No email address, no password. A private sandbox you can write to,
@@ -255,158 +255,33 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
             </p>
           )}
         </main>
+
+        <footer className="auth-foot">
+          <nav aria-label="FluxDB">
+            <Link to="/">Home</Link>
+            <Link to="/docs">Docs</Link>
+            <a
+              href="https://github.com/ShravanJanwade/FluxDB"
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              Source
+            </a>
+          </nav>
+          <ThemeToggle compact />
+        </footer>
       </div>
 
       <aside className="auth-aside" aria-label="About FluxDB">
         <div className="auth-aside-inner">
           <h2>
             A time-series database you can read end to end.
-            <span> And a console worth using.</span>
+            <span> The demo opens on a fleet with an incident in it.</span>
           </h2>
-          <QueryPreview />
-          <p className="auth-aside-note">
-            The demo workspace ships with a seeded fleet that has an incident in
-            it. One query finds the failing host.
-          </p>
+          <HeroCollage />
         </div>
       </aside>
     </div>
-  );
-}
-
-/** Illustrative CPU readings for three hosts over the last hour, sampled
- *  every two minutes. The third host is the incident the demo is built
- *  around. Static figures, not fetched: this screen is shown before there is
- *  a session to fetch with. */
-const PREVIEW_SERIES = [
-  {
-    host: "api-01",
-    slot: 1,
-    values: [
-      34, 35, 33, 36, 35, 34, 37, 36, 35, 34, 36, 38, 37, 35, 36, 34, 35, 37,
-      36, 35, 34, 36, 35, 37, 36, 35, 36, 34, 35, 36, 35,
-    ],
-  },
-  {
-    host: "api-02",
-    slot: 3,
-    values: [
-      29, 30, 28, 31, 30, 29, 30, 32, 31, 29, 30, 31, 30, 29, 31, 30, 32, 31,
-      30, 29, 30, 31, 30, 29, 31, 30, 29, 30, 31, 30, 24,
-    ],
-  },
-  {
-    host: "api-03",
-    slot: 2,
-    values: [
-      36, 37, 35, 38, 37, 36, 38, 37, 36, 37, 38, 37, 36, 38, 37, 39, 41, 44,
-      49, 55, 61, 66, 70, 74, 77, 80, 82, 84, 85, 86, 87,
-    ],
-  },
-];
-
-/** The query workspace in miniature: the SQL, the lines it draws, and each
- *  line ending in its newest value, as the console's charts do. */
-function QueryPreview() {
-  const left = 8;
-  const right = 372;
-  const top = 10;
-  const bottom = 132;
-  const x = (index: number, count: number) =>
-    left + (index * (right - left)) / (count - 1);
-  const y = (value: number) => bottom - (value / 100) * (bottom - top);
-  return (
-    <figure className="auth-preview" aria-label="Example query result">
-      <div className="auth-preview-head">
-        <span>cpu.usage by host</span>
-        <span className="badge">Example</span>
-      </div>
-      <pre className="auth-preview-sql">
-        <code>
-          <b>SELECT</b> MEAN(usage) <b>FROM</b> cpu <b>WHERE</b> $timeFilter
-          {"\n"}
-          <b>GROUP BY</b> time(&apos;2m&apos;), host
-        </code>
-      </pre>
-      <svg
-        className="auth-preview-chart"
-        viewBox="0 0 440 150"
-        role="img"
-        aria-label="api-03 climbs from 36% to 87% CPU over the last twenty minutes while api-01 and api-02 stay near 30%"
-      >
-        {[25, 50, 75].map((value) => (
-          <line
-            key={value}
-            x1={left}
-            x2={right}
-            y1={y(value)}
-            y2={y(value)}
-            className="auth-preview-grid"
-          />
-        ))}
-        <line
-          x1={left}
-          x2={right}
-          y1={y(80)}
-          y2={y(80)}
-          className="auth-preview-threshold"
-        />
-        {PREVIEW_SERIES.map((series) => {
-          const count = series.values.length;
-          const last = series.values[count - 1];
-          return (
-            <g key={series.host}>
-              <polyline
-                fill="none"
-                stroke={`var(--series-${series.slot})`}
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-                points={series.values
-                  .map((value, index) => `${x(index, count)},${y(value)}`)
-                  .join(" ")}
-              />
-              <circle
-                cx={x(count - 1, count)}
-                cy={y(last)}
-                r="2.5"
-                fill={`var(--series-${series.slot})`}
-              />
-              <text
-                x={right + 8}
-                y={y(last) + 3.5}
-                className="auth-preview-end"
-                fill={`var(--series-${series.slot})`}
-              >
-                {last.toFixed(1)}%
-              </text>
-            </g>
-          );
-        })}
-        <text x={left} y={146} className="auth-preview-axis">
-          −60m
-        </text>
-        <text
-          x={(left + right) / 2}
-          y={146}
-          className="auth-preview-axis"
-          textAnchor="middle"
-        >
-          −30m
-        </text>
-        <text x={right} y={146} className="auth-preview-axis" textAnchor="end">
-          now
-        </text>
-      </svg>
-      <div className="auth-preview-foot">
-        {PREVIEW_SERIES.map((series) => (
-          <span key={series.host}>
-            <i style={{ background: `var(--series-${series.slot})` }} />
-            {series.host}
-          </span>
-        ))}
-        <span className="auth-preview-meta">93 points · 1.8 ms</span>
-      </div>
-    </figure>
   );
 }
 
