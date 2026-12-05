@@ -237,7 +237,7 @@ export default function Health() {
           />
         ) : (
           <Chart
-            option={
+            option={() =>
               view === "latency"
                 ? latencyOption(buckets)
                 : requestsOption(buckets)

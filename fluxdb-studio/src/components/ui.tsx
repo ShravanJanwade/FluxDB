@@ -21,7 +21,7 @@ import {
 import { CanvasRenderer } from "echarts/renderers";
 // echarts 6 moved `grid.containLabel` behind an opt-in feature. Without this
 // the option is ignored and axis labels are clipped by the plot area.
-import { LegacyGridContainLabel } from "echarts/features";
+import { LabelLayout, LegacyGridContainLabel } from "echarts/features";
 import type { EChartsOption } from "echarts";
 import {
   AlertTriangle,
@@ -43,6 +43,9 @@ echarts.use([
   LegendComponent,
   CanvasRenderer,
   LegacyGridContainLabel,
+  // Lets the newest-value labels at the end of each line step out of each
+  // other's way instead of overprinting.
+  LabelLayout,
 ]);
 
 // ---------------------------------------------------------------------------
@@ -251,14 +254,23 @@ export function Chart({
   height = 260,
   empty,
 }: {
-  option: EChartsOption | null;
+  /** The option, or a function that builds it. Pass a function: options read
+   *  their colours from the stylesheet when they are built, so a builder is
+   *  re-run when the theme changes and the chart follows it. */
+  option: EChartsOption | null | (() => EChartsOption | null);
   height?: number;
   empty?: ReactNode;
 }) {
   const { appearance } = useTheme();
   const container = useRef<HTMLDivElement>(null);
   const instance = useRef<echarts.ECharts | null>(null);
-  const hasOption = option !== null;
+  const resolved = useMemo(
+    () => (typeof option === "function" ? option() : option),
+    // `appearance` is read by the builder through the stylesheet, not as an
+    // argument, so it is listed here on purpose.
+    [option, appearance],
+  );
+  const hasOption = resolved !== null;
 
   useEffect(() => {
     const node = container.current;
@@ -280,14 +292,16 @@ export function Chart({
     };
   }, [appearance, hasOption]);
 
+  // Runs after the effect above whenever the theme changes, so the chart that
+  // was just re-created is drawn rather than left blank.
   useEffect(() => {
-    if (option) {
+    if (resolved) {
       // `notMerge`: a new result replaces the previous series rather than
       // merging into it, so removing a series actually removes it.
-      instance.current?.setOption(option, true);
+      instance.current?.setOption(resolved, true);
       instance.current?.resize();
     }
-  }, [option]);
+  }, [resolved, appearance, hasOption]);
 
   if (!hasOption) {
     return (
@@ -495,7 +509,7 @@ export function Menu({
         createPortal(
           <div
             ref={panel}
-            className={`menu-panel menu-${box?.drop ?? "down"}`}
+            className={`menu-panel menu-${box?.drop ?? "down"} menu-align-${align}`}
             role="menu"
             style={{
               top: box?.top ?? 0,

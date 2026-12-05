@@ -1,4 +1,6 @@
-/* Developer resources: one long page with a sticky contents rail. */
+/* Developer resources: one long page with a sticky contents rail, set for
+   reading: a comfortable measure, more space above a heading than below it,
+   and code on the same ink panel as the front page. */
 
 .docs {
   min-height: 100vh;
@@ -9,8 +11,7 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(12px);
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
 
@@ -18,9 +19,14 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  max-width: 1180px;
+  max-width: 1200px;
+  min-height: 56px;
   margin: 0 auto;
-  padding: var(--space-3) var(--space-6);
+  padding: 0 var(--space-6);
+}
+
+.docs-top a {
+  color: var(--text);
 }
 
 .docs-top a:hover {
@@ -33,35 +39,50 @@
   gap: var(--space-2);
   flex: 1;
   max-width: 420px;
+  height: 34px;
   margin: 0 auto;
-  padding: 6px 12px;
+  padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text-muted);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--transition),
+    box-shadow var(--transition);
+}
+
+.docs-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--ring);
 }
 
 .docs-search input {
   flex: 1;
+  min-width: 0;
   border: 0;
   background: transparent;
   outline: none;
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   color: var(--text);
+}
+
+.docs-search input::placeholder {
+  color: var(--text-muted);
 }
 
 .docs-body {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: var(--space-10);
-  max-width: 1180px;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: var(--space-12);
+  max-width: 1200px;
   margin: 0 auto;
   padding: var(--space-10) var(--space-6) var(--space-20);
 }
 
 .docs-nav {
   position: sticky;
-  top: calc(var(--topbar-height) + var(--space-6));
+  top: calc(56px + var(--space-8));
   align-self: start;
   display: grid;
   gap: 1px;
@@ -70,11 +91,17 @@
 }
 
 .docs-nav a {
-  padding: 6px var(--space-3);
-  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
   color: var(--text-secondary);
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   text-decoration: none;
+  transition:
+    background-color var(--transition),
+    color var(--transition);
 }
 
 .docs-nav a:hover {
@@ -84,46 +111,60 @@
 }
 
 .docs-nav .nav-label {
-  padding-top: var(--space-4);
+  padding: var(--space-5) var(--space-2) 6px;
+}
+
+.docs-nav .nav-label:first-child {
+  padding-top: 0;
 }
 
 .docs-main {
   min-width: 0;
-  max-width: 78ch;
+  max-width: 72ch;
 }
 
 .docs-main h1 {
-  font-size: var(--text-2xl);
-  letter-spacing: -0.03em;
+  font-size: var(--text-3xl);
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.15;
 }
 
 .docs-lede {
   margin-top: var(--space-3);
   color: var(--text-secondary);
   font-size: var(--text-lg);
+  line-height: 1.55;
 }
 
 .docs-topic {
-  margin-top: var(--space-12);
-  scroll-margin-top: 90px;
+  margin-top: var(--space-16);
+  scroll-margin-top: 88px;
 }
 
 .docs-topic h2 {
   font-size: var(--text-xl);
+  font-weight: 600;
   padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--border);
-  letter-spacing: -0.024em;
+  letter-spacing: -0.015em;
 }
 
 .docs-topic h4 {
-  margin-top: var(--space-6);
+  margin-top: var(--space-8);
   font-size: var(--text-md);
+  font-weight: 600;
 }
 
 .docs-topic p {
   margin-top: var(--space-4);
   color: var(--text-secondary);
+  font-size: var(--text-md);
   line-height: 1.7;
+}
+
+.docs-topic h4 + p {
+  margin-top: var(--space-2);
 }
 
 .docs-topic > .codeblock,
@@ -137,8 +178,9 @@
   margin-top: var(--space-4);
   padding-left: var(--space-5);
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   color: var(--text-secondary);
+  font-size: var(--text-md);
   line-height: 1.65;
 }
 
@@ -150,28 +192,61 @@
   list-style: decimal;
 }
 
+.docs-list li::marker,
+.docs-steps li::marker {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .docs-topic code {
-  background: var(--surface-active);
-  padding: 1px 5px;
-  border-radius: 4px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
   color: var(--text);
+  font-size: 0.86em;
 }
 
 .docs-topic .codeblock code,
 .docs-topic pre code {
   background: transparent;
+  border: 0;
   padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+.docs-topic .codeblock {
+  border-color: var(--code-border);
+  background: var(--code-bg);
+  color: var(--code-text);
+}
+
+.docs-topic .codeblock-head {
+  border-bottom-color: var(--code-raised);
+  color: var(--code-muted);
+}
+
+.docs-topic .codeblock .btn-ghost {
+  color: var(--code-muted);
+}
+
+.docs-topic .codeblock .btn-ghost:hover:not(:disabled) {
+  background: var(--code-raised);
+  color: var(--code-text);
 }
 
 .docs-method {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent-text);
   font-family: var(--font-mono);
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .docs-table {
@@ -183,19 +258,23 @@
 
 .docs-table th {
   text-align: left;
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--border);
+  height: 34px;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--border-strong);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
 .docs-table td {
-  padding: var(--space-2) var(--space-3);
+  padding: 10px var(--space-3);
   border-bottom: 1px solid var(--border);
   vertical-align: top;
   color: var(--text-secondary);
+}
+
+.docs-table td:first-child {
+  color: var(--text);
 }
 
 @media (max-width: 900px) {
@@ -211,7 +290,15 @@
     border-bottom: 1px solid var(--border);
   }
   .docs-top-inner {
-    padding: var(--space-3) var(--space-4);
+    padding: 8px var(--space-4);
     flex-wrap: wrap;
+  }
+  .docs-search {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .docs-topic {
+    margin-top: var(--space-12);
   }
 }

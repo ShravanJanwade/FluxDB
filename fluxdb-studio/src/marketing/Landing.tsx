@@ -13,21 +13,20 @@ import { Link } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
+  BarChart3,
   Bell,
-  Building2,
-  CandlestickChart,
   Check,
   Copy,
-  Gauge,
+  Database,
   Github,
-  HeartPulse,
   KeyRound,
   LayoutDashboard,
   Play,
-  ScrollText,
-  Users,
+  Search,
+  Table2,
+  Terminal,
 } from "lucide-react";
-import { Logo } from "../components/Logo";
+import { Logo, LogoGlyph } from "../components/Logo";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { api } from "../lib/api";
 import { count, decimal, uptime } from "../lib/format";
@@ -80,7 +79,7 @@ function Nav() {
     <header className={`m-nav${scrolled ? " is-scrolled" : ""}`}>
       <div className="m-shell m-nav-inner">
         <Link to="/" className="m-nav-brand" aria-label="FluxDB home">
-          <Logo size={26} />
+          <Logo size={24} />
         </Link>
         <nav className="m-nav-links" aria-label="Sections">
           <a href="#use-cases">Use cases</a>
@@ -116,36 +115,36 @@ function Hero({ stats }: { stats: PublicStats | null }) {
     <section className="m-hero">
       <div className="m-shell m-hero-copy">
         <a
-          className="m-chip"
+          className="m-chip m-enter"
           href={REPOSITORY}
           target="_blank"
           rel="noreferrer noopener"
         >
-          <span className="m-chip-dot" aria-hidden />
+          <Github size={14} aria-hidden />
           <span>
             Open source, written in Rust
             <span className="m-chip-more"> · one binary, one port</span>
           </span>
           <ArrowRight size={13} aria-hidden />
         </a>
-        <h1>
+        <h1 className="m-enter">
           Store metrics. Query them in SQL.
           <span>With the console built in.</span>
         </h1>
-        <p className="m-lede">
+        <p className="m-lede m-enter">
           FluxDB is a time-series database in Rust: a write-ahead log, a
           skip-list memtable and compressed SSTables underneath, and workspaces,
           API keys, dashboards and alerts on top.
         </p>
-        <div className="m-cta">
+        <div className="m-cta m-enter">
           <Link className="btn btn-primary btn-lg" to="/login?demo=1">
-            <Play size={16} aria-hidden /> Open the live demo
+            <Play size={15} aria-hidden /> Open the live demo
           </Link>
           <Link className="btn btn-lg" to="/signup">
             Create a free workspace
           </Link>
         </div>
-        <p className="m-note">
+        <p className="m-note m-enter">
           One click, no email. A seeded fleet with an incident already in it.
         </p>
         <LiveStats stats={stats} />
@@ -181,7 +180,11 @@ function LiveStats({ stats }: { stats: PublicStats | null }) {
   );
 }
 
-/** The query explorer, in miniature: one SQL query finding the incident in the demo fleet. */
+/**
+ * The console, in miniature: the explorer finding the incident in the demo
+ * fleet with one query. Built from the same tokens as the real screen, so it
+ * changes when the console does.
+ */
 function ConsoleShot() {
   const payments = [
     38, 41, 37, 44, 40, 43, 39, 42, 45, 41, 38, 43, 40, 44, 58, 96, 148, 186,
@@ -199,104 +202,179 @@ function ConsoleShot() {
   const line = (values: number[]) =>
     values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const peak = payments.indexOf(Math.max(...payments));
+  const percent = (value: number, of: number) => `${(value / of) * 100}%`;
+  const series = [
+    { name: "payments", values: payments, className: "m-series-a" },
+    { name: "checkout", values: checkout, className: "m-series-b" },
+    { name: "search", values: search, className: "m-series-c" },
+  ];
+  // Each line ends in its newest value. Labels that would overprint are
+  // stepped apart; the dot stays on the line's true end.
+  const ends = series
+    .map((entry) => {
+      const last = entry.values[entry.values.length - 1];
+      return { ...entry, last, at: y(last), labelAt: y(last) };
+    })
+    .sort((a, b) => a.at - b.at);
+  ends.forEach((end, index) => {
+    if (index > 0) end.labelAt = Math.max(end.at, ends[index - 1].labelAt + 15);
+  });
+  const nav = [
+    { label: "Overview", Icon: LayoutDashboard },
+    { label: "Buckets", Icon: Database },
+    { label: "Data explorer", Icon: Table2, active: true },
+    { label: "Query workspace", Icon: Terminal },
+    { label: "Dashboards", Icon: BarChart3 },
+    { label: "Monitors & alerts", Icon: Bell },
+    { label: "API keys", Icon: KeyRound },
+  ];
 
   return (
-    <figure className="m-shot" aria-label="The FluxDB query explorer">
-      <div className="m-shot-bar" aria-hidden>
-        <span className="m-dots">
-          <i />
-          <i />
-          <i />
+    <figure className="m-shot" aria-label="The FluxDB data explorer">
+      <div className="m-shot-side" aria-hidden>
+        <span className="m-shot-brand">
+          <LogoGlyph size={18} /> FluxDB
         </span>
-        <span>Production fleet / Explorer</span>
+        <span className="m-shot-switch">
+          <small>Project</small>
+          Production fleet
+        </span>
+        <ul>
+          {nav.map(({ label, Icon, active }) => (
+            <li key={label} className={active ? "is-active" : undefined}>
+              <Icon size={13} /> {label}
+            </li>
+          ))}
+        </ul>
       </div>
-      <div className="m-shot-body">
-        <div className="m-query">
-          <span className="m-shot-label">Query</span>
-          <pre className="m-sql">
-            <code>
-              <b>SELECT</b> MAX(latency_p99){"\n"}
-              <b>FROM</b> http_requests{"\n"}
-              <b>WHERE</b> $timeFilter{"\n"}
-              <b>GROUP BY</b> time(<em>&apos;1m&apos;</em>), service
-            </code>
-          </pre>
-          <div className="m-query-run">
-            <span className="m-fake-btn">
-              <Play size={12} aria-hidden /> Run
-            </span>
-            <span>9 ms · 1,440 rows</span>
-          </div>
-          <div className="m-query-result">
-            <div>
-              <span>service</span>
-              <span>max p99</span>
-            </div>
-            <div className="is-hot">
-              <span>payments</span>
-              <span>186 ms</span>
-            </div>
-            <div>
-              <span>checkout</span>
-              <span>44 ms</span>
-            </div>
-            <div>
-              <span>search</span>
-              <span>24 ms</span>
-            </div>
-          </div>
+      <div className="m-shot-main">
+        <div className="m-shot-bar" aria-hidden>
+          <span className="m-shot-crumbs">
+            Showcase <i>/</i> <b>Production fleet</b>
+            <span className="badge">Read-only</span>
+          </span>
+          <span className="m-shot-search">
+            <Search size={12} /> Search or jump to…
+            <kbd>Ctrl K</kbd>
+          </span>
         </div>
-        <div className="m-chart">
-          <div className="m-chart-head">
-            <div>
-              <strong>p99 latency by service</strong>
-              <span>Last hour · 1 minute buckets</span>
+        <div className="m-shot-body">
+          <div className="m-query">
+            <span className="m-shot-label">Query</span>
+            <pre className="m-sql">
+              <code>
+                <b>SELECT</b> MAX(latency_p99){"\n"}
+                <b>FROM</b> http_requests{"\n"}
+                <b>WHERE</b> $timeFilter{"\n"}
+                <b>GROUP BY</b> time(<em>&apos;1m&apos;</em>), service
+              </code>
+            </pre>
+            <div className="m-query-run">
+              <span className="m-fake-btn">
+                <Play size={11} aria-hidden /> Run
+              </span>
+              <span>9 ms · 1,440 rows</span>
             </div>
-            <span className="badge badge-danger">Alerting</span>
+            <div className="m-query-result">
+              <div>
+                <span>service</span>
+                <span>max p99</span>
+              </div>
+              <div className="is-hot">
+                <span>
+                  <i className="m-series-a" /> payments
+                </span>
+                <span>186 ms</span>
+              </div>
+              <div>
+                <span>
+                  <i className="m-series-b" /> checkout
+                </span>
+                <span>44 ms</span>
+              </div>
+              <div>
+                <span>
+                  <i className="m-series-c" /> search
+                </span>
+                <span>24 ms</span>
+              </div>
+            </div>
           </div>
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            preserveAspectRatio="none"
-            aria-hidden
-          >
-            {[0.25, 0.5, 0.75].map((f) => (
-              <line
-                key={f}
-                x1="0"
-                x2={width}
-                y1={height * f}
-                y2={height * f}
-                className="m-grid"
-              />
-            ))}
-            <line
-              x1="0"
-              x2={width}
-              y1={y(120)}
-              y2={y(120)}
-              className="m-threshold"
-            />
-            <polyline points={line(search)} className="m-series m-series-c" />
-            <polyline points={line(checkout)} className="m-series m-series-b" />
-            <polyline points={line(payments)} className="m-series m-series-a" />
-            <circle
-              cx={x(peak)}
-              cy={y(payments[peak])}
-              r="4.5"
-              className="m-peak"
-            />
-          </svg>
-          <div className="m-chart-legend">
-            <span>
-              <i className="m-series-a" /> payments
-            </span>
-            <span>
-              <i className="m-series-b" /> checkout
-            </span>
-            <span>
-              <i className="m-series-c" /> search
-            </span>
-            <span className="m-chart-threshold">threshold 120 ms</span>
+          <div className="m-chart">
+            <div className="m-chart-head">
+              <div>
+                <strong>p99 latency by service</strong>
+                <span>Last hour · 1 minute buckets</span>
+              </div>
+              <span className="badge badge-danger">Alerting</span>
+            </div>
+            <div className="m-plot">
+              <svg
+                viewBox={`0 0 ${width} ${height}`}
+                preserveAspectRatio="none"
+                aria-hidden
+              >
+                {[0.25, 0.5, 0.75].map((f) => (
+                  <line
+                    key={f}
+                    x1="0"
+                    x2={width}
+                    y1={height * f}
+                    y2={height * f}
+                    className="m-gridline"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+                <line
+                  x1="0"
+                  x2={width}
+                  y1={y(120)}
+                  y2={y(120)}
+                  className="m-threshold"
+                  vectorEffect="non-scaling-stroke"
+                />
+                {[...series].reverse().map((entry) => (
+                  <polyline
+                    key={entry.name}
+                    points={line(entry.values)}
+                    className={`m-series ${entry.className}`}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+              </svg>
+              <span
+                className="m-peak"
+                style={{
+                  left: percent(x(peak), width),
+                  top: percent(y(payments[peak]), height),
+                }}
+                aria-hidden
+              >
+                <b>186 ms</b>
+              </span>
+              {ends.map((end) => (
+                <span key={end.name} aria-hidden>
+                  <span
+                    className={`m-end-dot ${end.className}`}
+                    style={{ top: percent(end.at, height) }}
+                  />
+                  <span
+                    className={`m-end ${end.className}`}
+                    style={{ top: percent(end.labelAt, height) }}
+                  >
+                    {end.last} ms
+                  </span>
+                </span>
+              ))}
+            </div>
+            <div className="m-chart-legend">
+              {series.map((entry) => (
+                <span key={entry.name}>
+                  <i className={entry.className} /> {entry.name}
+                </span>
+              ))}
+              <span className="m-chart-threshold">threshold 120 ms</span>
+            </div>
           </div>
         </div>
       </div>
@@ -307,7 +385,6 @@ function ConsoleShot() {
 function UseCases() {
   const cases = [
     {
-      Icon: Building2,
       sector: "Energy",
       title: "Campus energy monitor",
       path: "/energy",
@@ -315,7 +392,6 @@ function UseCases() {
       query: "MEAN(kw) GROUP BY time($interval), building",
     },
     {
-      Icon: HeartPulse,
       sector: "Healthcare",
       title: "Ward vitals board",
       path: "/healthcare",
@@ -323,7 +399,6 @@ function UseCases() {
       query: "LAST(hr), LAST(spo2) GROUP BY bed",
     },
     {
-      Icon: CandlestickChart,
       sector: "Finance",
       title: "Crypto market board",
       path: "/markets",
@@ -335,19 +410,18 @@ function UseCases() {
     <section className="m-section" id="use-cases">
       <div className="m-shell">
         <SectionHead
-          kicker="Use cases"
           title="Already the database behind three apps."
           lede="Each is a Next.js app on Vercel that writes readings and runs SQL over HTTPS with a project API key, the way you would use Postgres."
         />
-        <div className="m-cards">
+        <div className="m-rows">
           {cases.map((item) => (
-            <article key={item.title} className="m-card">
-              <span className="m-card-sector">
-                <item.Icon size={15} aria-hidden /> {item.sector}
-              </span>
-              <h3>{item.title}</h3>
-              <p>{item.body}</p>
-              <code className="m-card-query">{item.query}</code>
+            <article key={item.title} className="m-row">
+              <span className="m-row-sector">{item.sector}</span>
+              <div className="m-row-text">
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </div>
+              <code className="m-row-query">{item.query}</code>
               <a
                 className="btn btn-sm"
                 href={`${USE_CASES_URL}${item.path}`}
@@ -394,16 +468,12 @@ function Engine() {
     <section className="m-section m-section-alt" id="engine">
       <div className="m-shell">
         <SectionHead
-          kicker="The engine"
           title="Small enough to read end to end."
           lede="An LSM storage engine in Rust: each layer is a few hundred lines you can follow, and each is tested by breaking it."
         />
         <ol className="m-path" aria-label="Write path">
-          {path.map((step, index) => (
+          {path.map((step) => (
             <li key={step.name}>
-              <span className="m-path-index">
-                {String(index + 1).padStart(2, "0")}
-              </span>
               <strong>{step.name}</strong>
               <span>{step.detail}</span>
             </li>
@@ -425,54 +495,97 @@ function Engine() {
 function Console() {
   const items = [
     {
-      Icon: Users,
       title: "Workspaces and roles",
       body: "Accounts, projects and buckets, with owner, editor and viewer roles.",
     },
     {
-      Icon: KeyRound,
       title: "Project API keys",
       body: "Scoped read and write tokens, stored as a hash and revocable at once.",
     },
     {
-      Icon: LayoutDashboard,
       title: "Dashboards",
       body: "Saved panels over live queries, with time ranges and variables.",
     },
     {
-      Icon: Bell,
       title: "Monitors and alerts",
       body: "Threshold checks every minute, recording each change of state.",
     },
     {
-      Icon: ScrollText,
       title: "Audit trail",
       body: "Every change to a project, by whom and when.",
     },
     {
-      Icon: Gauge,
       title: "Observable by default",
       body: "Request latency, point and file counts, Prometheus metrics, OpenAPI.",
     },
   ];
+  const monitors = [
+    {
+      name: "payments p99 above 120 ms",
+      state: "Alerting",
+      tone: "alerting",
+      since: "4 min",
+    },
+    {
+      name: "checkout errors above 2%",
+      state: "OK",
+      tone: "ok",
+      since: "2 h",
+    },
+    { name: "disk above 80%", state: "OK", tone: "ok", since: "6 d" },
+  ];
+  const audit = [
+    ["Key created", "telegraf on api-01", "ada"],
+    ["Monitor changed", "payments p99 threshold 150 → 120 ms", "lin"],
+    ["Bucket retention", "metrics kept for 30 days", "ada"],
+  ];
   return (
     <section className="m-section" id="console">
-      <div className="m-shell">
-        <SectionHead
-          kicker="The console"
-          title="Everything around the engine."
-          lede="An engine on its own is a library. The console makes it something a team can use, from the same process on the same port."
-        />
-        <div className="m-grid">
-          {items.map(({ Icon, title, body }) => (
-            <div key={title} className="m-grid-item">
-              <Icon size={17} aria-hidden />
-              <div>
-                <h3>{title}</h3>
-                <p>{body}</p>
+      <div className="m-shell m-console">
+        <div>
+          <SectionHead
+            title="Everything around the engine."
+            lede="An engine on its own is a library. The console makes it something a team can use, from the same process on the same port."
+          />
+          <dl className="m-spec">
+            {items.map(({ title, body }) => (
+              <div key={title}>
+                <dt>{title}</dt>
+                <dd>{body}</dd>
               </div>
+            ))}
+          </dl>
+        </div>
+        <div className="m-frags" aria-hidden>
+          <div className="m-frag">
+            <div className="m-frag-head">
+              <strong>Monitors</strong>
+              <span>Evaluated every minute</span>
             </div>
-          ))}
+            {monitors.map((monitor) => (
+              <div key={monitor.name} className="m-frag-row">
+                <span className={`m-state m-state-${monitor.tone}`}>
+                  <i /> {monitor.state}
+                </span>
+                <span className="m-frag-name">{monitor.name}</span>
+                <span className="m-frag-meta">{monitor.since}</span>
+              </div>
+            ))}
+          </div>
+          <div className="m-frag">
+            <div className="m-frag-head">
+              <strong>Activity</strong>
+              <span>Newest first</span>
+            </div>
+            {audit.map(([action, detail, who]) => (
+              <div key={action} className="m-frag-row">
+                <span className="m-frag-who">{who}</span>
+                <span className="m-frag-name">
+                  <b>{action}</b> {detail}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
@@ -538,7 +651,6 @@ function Quickstart() {
     <section className="m-section m-section-alt" id="quickstart">
       <div className="m-shell m-split">
         <SectionHead
-          kicker="Quickstart"
           title="Your first point in one request."
           lede="Create a project API key in the console, then write and query over HTTPS. Timestamps are nanosecond strings; that is the only surprise in the API."
         >
@@ -614,7 +726,6 @@ function Limits() {
     <section className="m-section" id="limits">
       <div className="m-shell">
         <SectionHead
-          kicker="Honest limits"
           title="What FluxDB is not."
           lede="A single-node database built to be understood. Test capacity, backups and fault behaviour for your own workload before trusting it."
         />
@@ -642,7 +753,7 @@ function Closing() {
         </p>
         <div className="m-cta">
           <Link className="btn btn-primary btn-lg" to="/login?demo=1">
-            <Play size={16} aria-hidden /> Open the live demo
+            <Play size={15} aria-hidden /> Open the live demo
           </Link>
           <a
             className="btn btn-lg"
@@ -662,7 +773,7 @@ function Footer({ version }: { version?: string }) {
   return (
     <footer className="m-footer">
       <div className="m-shell m-footer-inner">
-        <Logo size={22} />
+        <Logo size={20} />
         <span className="m-footer-tag">
           A time-series database you can read end to end
           {version ? ` · engine v${version}` : ""}
@@ -686,19 +797,16 @@ function Footer({ version }: { version?: string }) {
 }
 
 function SectionHead({
-  kicker,
   title,
   lede,
   children,
 }: {
-  kicker: string;
   title: string;
   lede: string;
   children?: ReactNode;
 }) {
   return (
     <div className="m-head">
-      <p className="m-kicker">{kicker}</p>
       <h2>{title}</h2>
       <p>{lede}</p>
       {children}

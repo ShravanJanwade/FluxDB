@@ -1,89 +1,86 @@
 /*
  * FluxDB design tokens.
  *
- * One scale for colour, type, spacing, radius and elevation, expressed as
- * custom properties so light and dark are the same stylesheet with a different
- * palette. Components never hard-code a hex value; that is what keeps the
- * marketing page, the console and the assistant panel looking like one product.
+ * One scale for colour, type, spacing, radius, elevation and motion, expressed
+ * as custom properties so light and dark are the same stylesheet with a
+ * different palette. Components never hard-code a hex value; that is what keeps
+ * the front page, the console, the docs and the assistant reading as one
+ * product.
+ *
+ * The look is a timetable's: warm-neutral paper, near-black ink, hairline rules
+ * instead of shadows, tabular figures wherever a number is read, and one cobalt
+ * accent that only ever marks what you can act on or what is selected. Status
+ * colours appear only where they report a state. The fonts load from
+ * index.html.
  */
-
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap");
 
 :root {
   color-scheme: light;
 
-  /* Brand. Indigo through cyan reads as "time moving left to right", and the
-     two ends give charts a usable sequential ramp. */
-  --brand-50: #eef1ff;
-  --brand-100: #dfe4ff;
-  --brand-200: #c3cbff;
-  --brand-300: #9ea9ff;
-  --brand-400: #7a83fb;
-  --brand-500: #5b5bf0;
-  --brand-600: #4842d9;
-  --brand-700: #3a34ae;
-  --brand-800: #2d2882;
-  --cyan-400: #22d3ee;
-  --cyan-500: #06b6d4;
-  --cyan-600: #0891b2;
-
-  /* Surfaces, light. */
-  --bg: #ffffff;
-  --bg-sunken: #f6f8fc;
+  /* Surfaces. `--bg` is the content ground, `--bg-sunken` the second neutral
+     layer: the sidebar, wells and table heads. */
+  --bg: #fcfcfb;
+  --bg-sunken: #f6f6f5;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --surface-hover: #f4f7fd;
-  --surface-active: #eceff9;
-  --overlay: rgba(15, 23, 42, 0.42);
+  --surface-hover: #f4f4f3;
+  --surface-active: #ececea;
+  --overlay: rgba(20, 20, 18, 0.32);
 
   /* Ink. */
-  --text: #0f172a;
-  --text-secondary: #46536b;
-  --text-muted: #616c7d;
+  --text: #191918;
+  --text-secondary: #52524f;
+  --text-muted: #6b6b67;
   --text-inverse: #ffffff;
 
   /* Lines. */
-  --border: #e3e8f1;
-  --border-strong: #ccd4e2;
-  --border-focus: var(--brand-500);
+  --border: #e8e8e5;
+  --border-strong: #d4d4d0;
+  --border-focus: var(--accent);
 
-  /* Status. Each of these is used as text on `--surface`, so they are chosen
-     for at least 4.5:1 there rather than for brand appeal — #059669 looked
-     right and measured 3.8:1. */
-  --success: #047857;
-  --success-bg: #e7f7f0;
-  --warning: #b45309;
-  --warning-bg: #fdf3e3;
-  --danger: #c81e1e;
-  --danger-bg: #fdeceb;
-  --info: #2563eb;
-  --info-bg: #eaf0fe;
+  /* Status. Each is used as text on `--surface` and on its own tint, so each
+     clears 4.5:1 on both. They report state and do nothing else. */
+  --success: #17743a;
+  --success-bg: #e8f5eb;
+  --warning: #8a5a00;
+  --warning-bg: #fbf3df;
+  --danger: #cf222e;
+  --danger-bg: #fdeded;
+  --danger-fill: #cf222e;
+  --info: #0b5cd0;
+  --info-bg: #eaf1fd;
 
-  /* Accents used by buttons and focus rings. */
-  --accent: var(--brand-600);
-  --accent-hover: var(--brand-700);
-  --accent-soft: var(--brand-50);
-  --accent-text: var(--brand-700);
-  /* Foreground for anything filled with `--accent`. White clears AA on both
-     themes' accent (6.87:1 on brand-600, 5.00:1 on brand-500); the tokens that
-     sound similar do not — see the pairing test. */
+  /* The accent. Links, focus, selection and the current item: never a
+     decoration. White labels clear AA on it in both themes; the lighter tint
+     used as a foreground lives in `--accent-text`. */
+  --accent: #2156d6;
+  --accent-hover: #1a48bb;
+  --accent-soft: #edf2fd;
+  --accent-text: #1a4fc2;
   --on-accent: #ffffff;
-  --ring: rgba(91, 91, 240, 0.34);
+  --ring: rgba(33, 86, 214, 0.26);
+
+  /* The primary action is ink, not colour: the one filled button on a screen
+     should read as the next step, not as a brand moment. */
+  --primary: #191918;
+  --primary-hover: #34342f;
+  --on-primary: #ffffff;
+
+  /* Code panels on the front page and in the docs are ink in both themes. */
+  --code-bg: #18181a;
+  --code-raised: #2a2a2d;
+  --code-text: #ececeb;
+  --code-muted: #9a9a96;
+  --code-border: #18181a;
 
   /* Chart series: a fixed categorical order, never cycled.
    *
-   * These are not brand colours and deliberately so. An earlier indigo-to-cyan
-   * set looked more on-brand but failed validation: its dark steps sat at
-   * OKLCH L 0.69-0.84, far above the 0.48-0.67 band a near-black plot surface
-   * needs, which is how you get glaring lines that are harder to tell apart
-   * rather than easier. This set passes the lightness band, the chroma floor,
-   * adjacent colour-vision separation (worst dE 9.1 light / 8.4 dark) and the
-   * normal-vision floor in both modes against these exact surfaces. Brand
-   * identity lives in the interface chrome, where it costs nothing to read.
-   *
-   * Slots 3, 4 and 5 fall below 3:1 on white, which obliges the relief a chart
-   * must have anyway: a legend for two or more series, and a table view. Both
-   * are present. */
+   * These are not brand colours and deliberately so. They pass the lightness
+   * band, the chroma floor, adjacent colour-vision separation (worst dE 9.1
+   * light / 8.4 dark) and the normal-vision floor in both modes against these
+   * surfaces. Slots 3, 4 and 5 fall below 3:1 on white, which obliges the
+   * relief a chart must have anyway: a legend for two or more series, and a
+   * table view. Both are present. */
   --series-1: #2a78d6;
   --series-2: #eb6834;
   --series-3: #1baf7a;
@@ -93,21 +90,22 @@
   --series-7: #4a3aa7;
   --series-8: #e34948;
 
-  /* Type. */
+  /* Type. One family carries the whole product; the mono is for code, data
+     and measurement, never as a costume. */
   --font:
-    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono:
-    "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-base: 0.875rem;
   --text-md: 0.9375rem;
   --text-lg: 1.0625rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: 2.25rem;
-  --text-4xl: 3rem;
-  --text-5xl: 3.75rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2.75rem;
+  --text-5xl: 3.5rem;
 
   /* Space, on a 4px grid. */
   --space-1: 4px;
@@ -123,64 +121,83 @@
   --space-20: 80px;
   --space-24: 96px;
 
-  --radius-sm: 6px;
-  --radius: 8px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
   --radius-full: 999px;
 
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-sm:
-    0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
+  /* Elevation is for things that float: menus, dialogs, toasts. Panels sit on
+     the page with a hairline. Every shadow has an offset and a soft blur. */
+  --shadow-xs: 0 1px 1px rgba(20, 20, 18, 0.04);
+  --shadow-sm: 0 1px 2px rgba(20, 20, 18, 0.07);
+  --shadow:
+    0 4px 12px -2px rgba(20, 20, 18, 0.08),
+    0 2px 4px -2px rgba(20, 20, 18, 0.05);
   --shadow-lg:
-    0 16px 40px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
-  --shadow-glow:
-    0 0 0 1px rgba(91, 91, 240, 0.18), 0 12px 32px rgba(91, 91, 240, 0.16);
+    0 18px 40px -10px rgba(20, 20, 18, 0.2),
+    0 4px 10px -4px rgba(20, 20, 18, 0.08);
 
-  --sidebar-width: 268px;
-  --topbar-height: 56px;
-  --transition: 140ms cubic-bezier(0.32, 0.72, 0, 1);
+  --sidebar-width: 244px;
+  --topbar-height: 52px;
+
+  /* Motion. Strong curves, short durations: a console is used all day. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --transition: 140ms ease;
+  --transition-press: 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0a0c12;
-  --bg-sunken: #070910;
-  --surface: #11141d;
-  --surface-raised: #171b26;
-  --surface-hover: #1b2030;
-  --surface-active: #222839;
-  --overlay: rgba(2, 4, 10, 0.68);
+  --bg: #111112;
+  --bg-sunken: #0c0c0d;
+  --surface: #161617;
+  --surface-raised: #1c1c1e;
+  --surface-hover: #1e1e20;
+  --surface-active: #28282b;
+  --overlay: rgba(0, 0, 0, 0.6);
 
-  --text: #e9edf6;
-  --text-secondary: #a9b4c8;
-  --text-muted: #8b96ad;
-  --text-inverse: #0a0c12;
+  --text: #ececeb;
+  --text-secondary: #b2b2ae;
+  --text-muted: #8d8d89;
+  --text-inverse: #111112;
 
-  --border: #222838;
-  --border-strong: #323a4e;
+  --border: #262629;
+  --border-strong: #3a3a3e;
 
-  --success: #34d399;
-  --success-bg: rgba(16, 185, 129, 0.14);
-  --warning: #fbbf24;
-  --warning-bg: rgba(245, 158, 11, 0.14);
-  --danger: #f87171;
-  --danger-bg: rgba(239, 68, 68, 0.15);
-  --info: #60a5fa;
-  --info-bg: rgba(59, 130, 246, 0.14);
+  --success: #3fb950;
+  --success-bg: rgba(63, 185, 80, 0.12);
+  --warning: #d29922;
+  --warning-bg: rgba(210, 153, 34, 0.12);
+  --danger: #f85149;
+  --danger-bg: rgba(248, 81, 73, 0.12);
+  --danger-fill: #b62e2a;
+  --info: #58a6ff;
+  --info-bg: rgba(88, 166, 255, 0.12);
 
   /* `--accent` is a fill that carries white text, so it stays dark enough for
-     4.5:1 against it. brand-400 was lighter and measured 3.3:1. Lighter tints
-     live in `--accent-text`, which is only ever used as a foreground. */
-  --accent: var(--brand-500);
-  --accent-hover: var(--brand-400);
-  --accent-soft: rgba(91, 91, 240, 0.16);
-  --accent-text: var(--brand-300);
+     4.5:1 against it. Lighter tints live in `--accent-text`, which is only
+     ever used as a foreground. */
+  --accent: #2e63db;
+  --accent-hover: #3a6ee3;
+  --accent-soft: rgba(70, 120, 240, 0.16);
+  --accent-text: #86aaff;
   --on-accent: #ffffff;
-  --ring: rgba(122, 131, 251, 0.4);
+  --ring: rgba(110, 150, 255, 0.36);
+
+  --primary: #ececeb;
+  --primary-hover: #ffffff;
+  --on-primary: #111112;
+
+  --code-bg: #0c0c0d;
+  --code-raised: #222225;
+  --code-text: #ececeb;
+  --code-muted: #8d8d89;
+  --code-border: #262629;
 
   /* The same eight hues re-stepped for the dark surface, chosen for that band
      rather than lightened from the light set. */
@@ -193,12 +210,11 @@
   --series-7: #9085e9;
   --series-8: #e66767;
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
-  --shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.62);
-  --shadow-glow:
-    0 0 0 1px rgba(122, 131, 251, 0.28), 0 14px 40px rgba(60, 60, 200, 0.28);
+  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.55);
+  --shadow-lg:
+    0 22px 48px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 
 /* ==========================================================================
@@ -213,6 +229,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -221,10 +238,11 @@ body {
   color: var(--text);
   font-family: var(--font);
   font-size: var(--text-base);
-  line-height: 1.55;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-synthesis-weight: none;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
@@ -243,9 +261,14 @@ h1,
 h2,
 h3,
 h4 {
-  font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: -0.018em;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.011em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 ul,
@@ -257,6 +280,8 @@ ol {
 a {
   color: var(--accent-text);
   text-decoration: none;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
 }
 
 a:hover {
@@ -282,6 +307,21 @@ samp {
   font-variant-ligatures: none;
 }
 
+kbd {
+  display: inline-flex;
+  align-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  line-height: 1;
+}
+
 hr {
   border: 0;
   border-top: 1px solid var(--border);
@@ -296,6 +336,18 @@ textarea {
   color: inherit;
 }
 
+input,
+textarea {
+  caret-color: var(--accent);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+}
+
 :focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
@@ -303,11 +355,11 @@ textarea {
 }
 
 ::selection {
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: inherit;
 }
 
-/* Scrollbars are styled so long tables and query results do not introduce a
+/* Scrollbars are themed so long tables and query results do not introduce a
    bright strip into the dark theme. */
 * {
   scrollbar-width: thin;
@@ -342,107 +394,157 @@ textarea {
 }
 
 /* ==========================================================================
-   Primitives shared by the marketing site and the console
+   Primitives shared by the front page, the console and the docs
    ========================================================================== */
+
+/* The wordmark. */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.logo-word {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.logo-word span {
+  color: var(--text-muted);
+  font-weight: 550;
+}
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
-  padding: 8px 14px;
-  font-size: var(--text-base);
-  font-weight: 550;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1;
   white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  user-select: none;
   transition:
-    background var(--transition),
+    background-color var(--transition),
     border-color var(--transition),
-    transform var(--transition),
-    box-shadow var(--transition);
+    color var(--transition),
+    transform var(--transition-press);
 }
 
 .btn:hover:not(:disabled) {
   background: var(--surface-hover);
-  border-color: var(--border-strong);
+  text-decoration: none;
 }
 
+/* Every pressable thing answers the press. */
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: scale(0.97);
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
+.btn svg {
+  opacity: 0.85;
+}
+
 .btn-primary {
-  background: var(--accent);
-  border-color: transparent;
-  color: var(--on-accent);
-  box-shadow: var(--shadow-sm);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: transparent;
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.btn-primary svg {
+  opacity: 1;
 }
 
 .btn-danger {
-  background: var(--danger);
-  border-color: transparent;
+  background: var(--danger-fill);
+  border-color: var(--danger-fill);
   color: #fff;
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: var(--danger);
-  filter: brightness(0.92);
+  background: var(--danger-fill);
+  filter: brightness(1.08);
 }
 
 .btn-ghost {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
+  color: var(--text-secondary);
 }
 
 .btn-ghost:hover:not(:disabled) {
   background: var(--surface-hover);
-  border-color: transparent;
+  color: var(--text);
 }
 
 .btn-lg {
-  padding: 12px 22px;
-  font-size: var(--text-md);
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: var(--text-base);
   border-radius: var(--radius-md);
 }
 
 .btn-sm {
-  padding: 5px 10px;
+  min-height: 28px;
+  padding: 0 10px;
   font-size: var(--text-sm);
-  border-radius: var(--radius-sm);
+  border-radius: 5px;
 }
 
 .btn-icon {
-  padding: 7px;
-  border-radius: var(--radius-sm);
+  min-height: 32px;
+  width: 32px;
+  padding: 0;
+}
+
+.btn-icon.btn-sm {
+  min-height: 28px;
+  width: 28px;
 }
 
 .input,
 .select,
 .textarea {
   width: 100%;
+  min-height: 34px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  padding: 8px 11px;
+  padding: 0 10px;
   font-size: var(--text-base);
   color: var(--text);
+  box-shadow: var(--shadow-xs);
   transition:
     border-color var(--transition),
     box-shadow var(--transition);
+}
+
+textarea.input,
+.textarea {
+  padding: 8px 10px;
+  line-height: 1.55;
 }
 
 .input::placeholder,
@@ -450,16 +552,34 @@ textarea {
   color: var(--text-muted);
 }
 
+.input:hover:not(:focus):not(:disabled),
+.select:hover:not(:focus):not(:disabled),
+.textarea:hover:not(:focus):not(:disabled) {
+  border-color: color-mix(in srgb, var(--border-strong) 60%, var(--text-muted));
+}
+
 .input:focus,
 .select:focus,
 .textarea:focus {
   outline: none;
-  border-color: var(--border-focus);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--ring);
+}
+
+.input:disabled,
+.select:disabled,
+.textarea:disabled {
+  background: var(--bg-sunken);
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 
 .input[aria-invalid="true"] {
   border-color: var(--danger);
+}
+
+.input[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent);
 }
 
 .textarea {
@@ -472,28 +592,29 @@ textarea {
 .select {
   appearance: none;
   padding-right: 30px;
+  cursor: pointer;
   background-image:
-    linear-gradient(45deg, transparent 50%, currentColor 50%),
-    linear-gradient(135deg, currentColor 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
   background-position:
-    calc(100% - 16px) calc(50% + 1px),
+    calc(100% - 15px) calc(50% + 1px),
     calc(100% - 11px) calc(50% + 1px);
   background-size:
-    5px 5px,
-    5px 5px;
+    4px 4px,
+    4px 4px;
   background-repeat: no-repeat;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 6px;
 }
 
 .label {
   font-size: var(--text-sm);
-  font-weight: 550;
-  color: var(--text-secondary);
+  font-weight: 500;
+  color: var(--text);
 }
 
 .hint {
@@ -506,21 +627,22 @@ textarea {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 5px;
   font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: 500;
+  line-height: 1;
   background: var(--surface-active);
   color: var(--text-secondary);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .badge-success {
@@ -551,6 +673,7 @@ textarea {
 .mono {
   font-family: var(--font-mono);
   font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
 }
 
 .visually-hidden {
@@ -590,7 +713,7 @@ textarea {
     var(--surface-hover) 75%
   );
   background-size: 400% 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
+  animation: shimmer 1.6s ease-in-out infinite;
   border-radius: var(--radius-sm);
 }
 

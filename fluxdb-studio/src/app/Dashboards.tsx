@@ -401,8 +401,10 @@ function PanelCard({
         ) : (
           <>
             <Chart
-              option={
-                shaped.series.length > 0 || shaped.bars.length > 0
+              option={() =>
+                (shaped.series.length > 0 || shaped.bars.length > 0) &&
+                panel.kind !== "stat" &&
+                panel.kind !== "table"
                   ? chartOption(shaped, panel.kind, panel.unit, {
                       compact: true,
                       window: windowOf(query.data),
@@ -443,7 +445,7 @@ function StatPanel({
       </strong>
       {trend.length > 2 && (
         <div className="stat-spark">
-          <Chart option={sparklineOption(trend)} height={42} />
+          <Chart option={() => sparklineOption(trend)} height={42} />
         </div>
       )}
       {value === null && (

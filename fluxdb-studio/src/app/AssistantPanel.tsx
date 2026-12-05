@@ -15,7 +15,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Sparkles } from "lucide-react";
+import { MessageSquareText } from "lucide-react";
 import Assistant from "../Assistant";
 import { useDirect } from "../lib/direct";
 import { useToast } from "../lib/toast";
@@ -78,7 +78,7 @@ export function AssistantLauncher({ page }: { page: string }) {
           className="btn btn-sm assistant-launcher"
           onClick={() => setOpen(true)}
         >
-          <Sparkles size={15} aria-hidden /> Ask AI
+          <MessageSquareText size={14} aria-hidden /> Assistant
         </button>
       )}
       <Assistant

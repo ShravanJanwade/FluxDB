@@ -1,5 +1,7 @@
-/** Wordmark and glyph. The glyph is a time series compressed into a square:
- *  the same motion the database is about. */
+/** Wordmark and glyph. The glyph is a time series set on an ink square, ending
+ *  in a dot: the newest point, which is what a time-series database is asked
+ *  for more than anything else. It takes its colours from the theme, so it is
+ *  ink on paper in light mode and paper on ink in dark mode. */
 
 export function LogoGlyph({ size = 28 }: { size?: number }) {
   return (
@@ -9,22 +11,27 @@ export function LogoGlyph({ size = 28 }: { size?: number }) {
       viewBox="0 0 32 32"
       role="img"
       aria-label="FluxDB"
+      className="logo-glyph"
     >
-      <defs>
-        <linearGradient id="flux-glyph" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--brand-500)" />
-          <stop offset="100%" stopColor="var(--cyan-500)" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill="url(#flux-glyph)" />
+      <rect
+        width="32"
+        height="32"
+        rx="7.5"
+        fill="var(--logo-ink, var(--text))"
+      />
       <path
-        d="M5 21.5 L10 21.5 L13 12 L16.5 24.5 L20 8.5 L23 18 L27 18"
+        d="M5.5 20.5 H9.5 L12.75 12 L16.5 23.5 L20 9.5 L23 17.5"
         fill="none"
-        stroke="#fff"
-        strokeWidth="2.3"
+        stroke="var(--logo-paper, var(--surface))"
+        strokeWidth="2.1"
         strokeLinecap="round"
         strokeLinejoin="round"
-        opacity="0.96"
+      />
+      <circle
+        cx="26.25"
+        cy="17.5"
+        r="2.05"
+        fill="var(--logo-paper, var(--surface))"
       />
     </svg>
   );

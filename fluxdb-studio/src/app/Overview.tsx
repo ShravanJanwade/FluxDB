@@ -274,10 +274,12 @@ export default function Overview() {
           />
         ) : (
           <Chart
-            option={chartOption(shaped, "area", "", {
-              legend: false,
-              window: windowOf(preview.data?.result),
-            })}
+            option={() =>
+              chartOption(shaped, "area", "", {
+                legend: false,
+                window: windowOf(preview.data?.result),
+              })
+            }
             height={260}
           />
         )}
