@@ -334,50 +334,6 @@
   font-size: var(--text-sm);
 }
 
-/* ---------- theme control ---------- */
-
-.theme-toggle {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
-}
-
-.theme-toggle button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 24px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition:
-    background-color var(--transition),
-    color var(--transition);
-}
-
-.theme-toggle button:hover {
-  color: var(--text);
-}
-
-.theme-toggle button.is-selected {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow:
-    0 0 0 1px var(--border),
-    var(--shadow-xs);
-}
-
-.theme-toggle-compact button {
-  width: 26px;
-  height: 22px;
-}
-
 /* ---------- navigation ---------- */
 
 .nav {
