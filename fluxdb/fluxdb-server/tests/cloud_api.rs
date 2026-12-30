@@ -1363,6 +1363,59 @@ async fn the_console_is_served_from_the_same_process_as_the_api() {
     );
 }
 
+/// The front page's film is the one large file this server carries. A player
+/// reads it in parts and a browser keeps it for a year, but a file that is
+/// missing for a moment, as one can be mid-deploy, must not be kept as missing.
+#[tokio::test]
+async fn the_film_is_sent_as_it_is_and_only_a_found_file_is_kept() {
+    let web = tempfile::tempdir().expect("temp dir");
+    let assets = web.path().join("assets");
+    std::fs::create_dir(&assets).expect("assets dir");
+    std::fs::write(web.path().join("index.html"), "<!doctype html>").expect("write index.html");
+    std::fs::write(assets.join("film-abc123.mp4"), vec![7; 4096]).expect("write film");
+    std::fs::write(assets.join("app-abc123.js"), "let a = 1;".repeat(400)).expect("write script");
+    let (_dir, app) = app_with_console(Some(web.path().to_path_buf())).await;
+
+    let get = |path: &str, range: Option<&str>| {
+        let mut request = Request::builder()
+            .uri(path)
+            .header("accept-encoding", "gzip");
+        if let Some(range) = range {
+            request = request.header("range", range);
+        }
+        app.clone().oneshot(request.body(Body::empty()).unwrap())
+    };
+
+    let part = get("/assets/film-abc123.mp4", Some("bytes=1024-2047"))
+        .await
+        .expect("router responded");
+    assert_eq!(part.status(), StatusCode::PARTIAL_CONTENT);
+    assert_eq!(part.headers()["content-type"], "video/mp4");
+    assert_eq!(part.headers()["content-range"], "bytes 1024-2047/4096");
+    let kept = "public, max-age=31536000, immutable";
+    assert_eq!(part.headers()["cache-control"], kept);
+
+    // Video is compressed already, so a second pass costs seconds and saves
+    // nothing. Text still gets it.
+    let film = get("/assets/film-abc123.mp4", None)
+        .await
+        .expect("router responded");
+    assert_eq!(film.status(), StatusCode::OK);
+    assert_eq!(film.headers().get("content-encoding"), None);
+    assert_eq!(film.headers()["content-length"], "4096");
+    let script = get("/assets/app-abc123.js", None)
+        .await
+        .expect("router responded");
+    assert_eq!(script.headers()["content-encoding"], "gzip");
+    assert_eq!(script.headers()["cache-control"], kept);
+
+    let missing = get("/assets/film-def456.mp4", None)
+        .await
+        .expect("router responded");
+    assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+    assert_eq!(missing.headers()["cache-control"], "no-store");
+}
+
 /// The GitHub callback sets the session cookie and clears the OAuth nonce in
 /// one response. Axum's `IntoResponseParts` for an array of header pairs
 /// *inserts* each pair, so that form keeps only the last — which silently
