@@ -62,6 +62,7 @@ glass.
 | Mobile drawer | Slide, 280ms `--ease-drawer` |
 | Command palette | None: it is opened from the keyboard many times a day |
 | Front page | The hero rises once on load; its collage crossfades between sets every 2.8 s (with a pause control); the engine section pins for one screen of scroll; the statement word ripples under the pointer |
+| The film | Its dial winds back one mark of twelve under the pointer, and keeps rewinding while a slow film loads |
 
 Everything that moves has a `prefers-reduced-motion` fallback that keeps the
 content visible and drops the movement.
@@ -89,7 +90,15 @@ sign-in screen's brand side shares it:
 - **Type:** Geist at weight 500 with tight tracking.
 - **Buttons:** pills. The secondary pill is tonal, not outlined.
 - **Hero:** the triptych. The headline sits on the left, a collage of real
-  console pieces in the middle, and one large button on the right.
+  console pieces in the middle, and one large button on the right with the
+  film's button and a sign-up link under it.
+- **Film:** the second screen is "Rewind to 02:24", 2:56 long. Nothing
+  downloads until someone presses play. The poster is a still of the film's
+  dial with its moving parts left off, and the page draws those so they can
+  turn. Its chapters are a time axis in proportion, and the line along it ends
+  in a dot at the newest moment, as the charts do. The film (1080p H.264,
+  CRF 30), its captions and both posters are in `src/assets/film`. A new cut
+  needs its own `CHAPTERS` and `SECONDS` in `src/marketing/film.tsx`.
 - **Navigation:** a mega-menu bar. On a phone it becomes a full-screen sheet.
 - **Rhythm:** sections are separated by space, one screen each at desktop
   sizes.

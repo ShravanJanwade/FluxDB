@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from "react";
+import React, { lazy, Suspense, useLayoutEffect } from "react";
 import ReactDOM from "react-dom/client";
 import {
   BrowserRouter,
@@ -6,6 +6,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigationType,
 } from "react-router-dom";
 import AuthScreen from "./auth/AuthScreen";
 import Landing from "./marketing/Landing";
@@ -152,9 +153,35 @@ function NotFound() {
   );
 }
 
+/**
+ * Where a page opens. A link opens its page at the top: the router keeps the
+ * old scroll position, so a link in the front page's footer used to open the
+ * docs at their end. A shared link to a section, such as /#engine, arrives
+ * before that section is drawn, so the first page goes to it once it is. A
+ * reload, Back and Forward are left alone: the browser restores where they were.
+ */
+function ScrollOnArrival() {
+  const { pathname } = useLocation();
+  const arrival = useNavigationType();
+  useLayoutEffect(() => {
+    const [visit] = performance.getEntriesByType(
+      "navigation",
+    ) as PerformanceNavigationTiming[];
+    const section = window.location.hash.slice(1);
+    if (section && visit?.type === "navigate")
+      document.getElementById(section)?.scrollIntoView();
+  }, []);
+  useLayoutEffect(() => {
+    if (arrival !== "POP") window.scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+  return null;
+}
+
 function App() {
   return (
     <BrowserRouter>
+      <ScrollOnArrival />
       <ThemeProvider>
         <ToastProvider>
           <SessionProvider>

@@ -8,15 +8,16 @@
  * repository, and the limits are stated as plainly as the features.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Check, Copy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy, Play } from "lucide-react";
 import { Logo } from "../components/Logo";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { api } from "../lib/api";
 import { count, decimal, uptime } from "../lib/format";
 import type { PublicStats } from "../lib/types";
 import { CHECKOUT, HeroCollage, MiniChart, PAYMENTS, SEARCH } from "./collage";
+import { Film, FILM_LENGTH, type FilmHandle } from "./film";
 import { LiquidType, PinnedChapters, type Chapter } from "./moments";
 import { MegaNav, REPOSITORY } from "./nav";
 import "../styles/marketing.css";
@@ -25,6 +26,7 @@ const USE_CASES_URL = "https://fluxdb-use-cases.vercel.app";
 
 export default function Landing() {
   const [stats, setStats] = useState<PublicStats | null>(null);
+  const film = useRef<FilmHandle>(null);
 
   useEffect(() => {
     // The hero quotes this instance's own figures. If the call fails they
@@ -40,7 +42,8 @@ export default function Landing() {
     <div className="marketing">
       <MegaNav />
       <main>
-        <Hero stats={stats} />
+        <Hero stats={stats} onWatch={() => film.current?.watch()} />
+        <Film ref={film} />
         <AppFrame />
         <UseCases />
         <Engine />
@@ -54,7 +57,13 @@ export default function Landing() {
   );
 }
 
-function Hero({ stats }: { stats: PublicStats | null }) {
+function Hero({
+  stats,
+  onWatch,
+}: {
+  stats: PublicStats | null;
+  onWatch: () => void;
+}) {
   return (
     <section className="m-hero" aria-labelledby="hero-title">
       <div className="m-shell m-hero-grid">
@@ -71,6 +80,19 @@ function Hero({ stats }: { stats: PublicStats | null }) {
           <Link className="btn btn-primary m-pill m-pill-xl" to="/login?demo=1">
             Try the live demo <ArrowRight size={18} aria-hidden />
           </Link>
+          <a
+            className="m-pill m-pill-lg m-pill-quiet"
+            href="#film"
+            onClick={(event) => {
+              // A new tab or window still gets the plain link to the section.
+              if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+              event.preventDefault();
+              onWatch();
+            }}
+          >
+            <Play size={15} aria-hidden /> Watch the film{" "}
+            <span className="m-pill-note">{FILM_LENGTH}</span>
+          </a>
           <Link className="m-cta-alt m-link" to="/signup">
             or start a free workspace
           </Link>
@@ -501,7 +523,7 @@ function Console() {
   const items = [
     {
       title: "Workspaces and roles",
-      body: "Accounts, projects and buckets, with owner, editor and viewer roles.",
+      body: "Accounts, projects and buckets, with admin, member and viewer roles.",
     },
     {
       title: "Project API keys",
@@ -780,6 +802,7 @@ function ClosingFooter({ version }: { version?: string }) {
       title: "Product",
       links: [
         { label: "Live demo", href: "/login?demo=1" },
+        { label: "The film", href: "#film" },
         { label: "The console", href: "#product" },
         { label: "Storage engine", href: "#engine" },
         { label: "Use cases", href: "#use-cases" },

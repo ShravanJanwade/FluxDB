@@ -52,23 +52,24 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
       mode === "signup" ? "Create your FluxDB workspace" : "Sign in to FluxDB";
   }, [mode]);
 
-  // `?demo=1` from the marketing page starts the demo without a second click.
-  // The ref guards against a re-run under React's development double-invoke,
-  // which would otherwise create two guest workspaces.
+  // `?demo=1` from the marketing page starts the demo without a second click,
+  // and a `next` beside it names the page that link promised. The ref guards
+  // against a re-run under React's development double-invoke, which would
+  // otherwise create two guest workspaces.
   useEffect(() => {
     if (params.get("demo") !== "1" || guestRequested.current) return;
     if (status !== "anonymous") return;
     guestRequested.current = true;
-    void openDemo();
+    void openDemo(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params, status]);
 
-  async function openDemo() {
+  async function openDemo(destination = "/app") {
     setBusy("guest");
     setError(null);
     try {
       await startGuest();
-      navigate("/app", { replace: true });
+      navigate(destination, { replace: true });
     } catch (cause) {
       setError(
         cause instanceof ApiError
@@ -134,7 +135,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
           <button
             type="button"
             className="btn btn-lg auth-demo"
-            onClick={openDemo}
+            onClick={() => void openDemo()}
             disabled={busy !== null}
           >
             {busy === "guest" ? (

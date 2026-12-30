@@ -50,3 +50,6 @@ fluxdb/data/
 fluxdb-studio/dist-electron/
 __pycache__/
 *.py[cod]
+
+# Film masters. The studio ships its own web-sized copy in src/assets/film.
+/FluxDB-v*/
