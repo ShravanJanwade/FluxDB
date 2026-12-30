@@ -63,6 +63,34 @@ describe("the film", () => {
     expect(container.ownerDocument.activeElement).toBe(video);
   });
 
+  it("lifts the poster once time is moving, when Safari leaves out playing", () => {
+    const { video } = film();
+    const cover = poster();
+    fireEvent.click(cover);
+
+    // The seek to a start reports a time too, before there is a frame to show.
+    fireEvent.timeUpdate(video);
+    expect(cover.className).not.toContain("is-off");
+
+    Object.defineProperties(video, {
+      paused: { value: false },
+      readyState: { value: 4 },
+    });
+    fireEvent.timeUpdate(video);
+    expect(cover.className).toContain("is-off");
+    expect(video.controls).toBe(true);
+  });
+
+  it("starts at the last mark that was asked for", () => {
+    const { video } = film();
+    const seek = vi.spyOn(video, "currentTime", "set");
+
+    fireEvent.click(chapter(/the restart test/i));
+    fireEvent.click(chapter(/^0:00/));
+    fireEvent.loadedMetadata(video);
+    expect(seek).not.toHaveBeenCalled();
+  });
+
   it("starts at a chapter's mark, once there is a film to seek in", () => {
     const { video } = film();
 

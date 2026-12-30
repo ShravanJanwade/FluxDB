@@ -77,6 +77,7 @@ export const Film = forwardRef<FilmHandle>(function Film(_props, ref) {
   const video = useRef<HTMLVideoElement>(null);
   const after = useRef<HTMLDivElement>(null);
   const takeFocus = useRef(false);
+  const start = useRef(0);
   const [phase, setPhase] = useState<Phase>("poster");
   const [time, setTime] = useState(0);
   const [captioned, setCaptioned] = useState(false);
@@ -89,12 +90,9 @@ export const Film = forwardRef<FilmHandle>(function Film(_props, ref) {
     takeFocus.current = focus;
     if (phase === "failed") node.load();
     if (from !== null) {
-      const seek = () => {
-        node.currentTime = from;
-      };
       // Before the film's header arrives there is nothing to seek in yet.
-      if (node.readyState > 0) seek();
-      else node.addEventListener("loadedmetadata", seek, { once: true });
+      if (node.readyState > 0) node.currentTime = from;
+      else start.current = from;
       setTime(from);
     }
     // A film that has already played starts again without its poster.
@@ -105,6 +103,13 @@ export const Film = forwardRef<FilmHandle>(function Film(_props, ref) {
       if (error.name === "NotAllowedError") setPhase("on");
       else if (error.name !== "AbortError") setPhase("failed");
     });
+  };
+
+  /** The first frame is up, so the poster lifts. */
+  const reveal = () => {
+    setPhase("on");
+    if (takeFocus.current) video.current?.focus({ preventScroll: true });
+    takeFocus.current = false;
   };
 
   const bringIntoView = (
@@ -197,16 +202,20 @@ export const Film = forwardRef<FilmHandle>(function Film(_props, ref) {
               controls={phase === "on"}
               tabIndex={phase === "on" ? 0 : -1}
               aria-label="FluxDB film: Rewind to 02:24"
-              onPlaying={() => {
-                setPhase("on");
-                if (takeFocus.current)
-                  video.current?.focus({ preventScroll: true });
-                takeFocus.current = false;
+              onLoadedMetadata={(event) => {
+                if (start.current)
+                  event.currentTarget.currentTime = start.current;
+                start.current = 0;
               }}
+              onPlaying={reveal}
               onTimeUpdate={(event) => {
+                const { currentTime, paused, readyState, seeking } =
+                  event.currentTarget;
                 // A failed load reports 0:00, which would lose the chapter to retry from.
-                if (event.currentTarget.readyState > 0)
-                  setTime(event.currentTarget.currentTime);
+                if (readyState > 0) setTime(currentTime);
+                // Safari can leave out "playing" when a film starts with a seek.
+                const due = phase === "loading" || takeFocus.current;
+                if (due && !paused && !seeking && readyState > 2) reveal();
               }}
               onEnded={(event) => {
                 leaveFullScreen(event.currentTarget);
