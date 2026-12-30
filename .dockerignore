@@ -5,6 +5,7 @@
 .git
 .runtime
 **/data
+FluxDB-v*
 .env
 .env.*
 **/*.log

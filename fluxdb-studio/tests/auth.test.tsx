@@ -97,6 +97,10 @@ function renderAuth(mode: "signin" | "signup", initialPath = "/login") {
               <Route path="/login" element={<AuthScreen mode={mode} />} />
               <Route path="/signup" element={<AuthScreen mode={mode} />} />
               <Route path="/app" element={<p>Console loaded</p>} />
+              <Route
+                path="/app/p/:projectId/dashboards"
+                element={<p>Dashboards loaded</p>}
+              />
             </Routes>
           </SessionProvider>
         </ToastProvider>
@@ -199,6 +203,27 @@ describe("AuthScreen", () => {
     expect(calls.filter((call) => call.includes("/auth/guest"))).toHaveLength(
       1,
     );
+  });
+
+  it("opens the demo on the page its link names", async () => {
+    stubFetch({
+      "/api/cloud/config": CONFIG_WITHOUT_GITHUB,
+      "/api/cloud/auth/session": NO_SESSION,
+      "/api/cloud/auth/guest": () =>
+        json(
+          {
+            ...SESSION,
+            account: { ...SESSION.account, kind: "guest" },
+          },
+          201,
+        ),
+    });
+    renderAuth(
+      "signin",
+      "/login?demo=1&next=%2Fapp%2Fp%2Fdemofluxdb99%2Fdashboards",
+    );
+
+    expect(await screen.findByText("Dashboards loaded")).toBeTruthy();
   });
 
   it("disables GitHub sign-in when the deployment has no OAuth application", async () => {

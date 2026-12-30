@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ThemeProvider } from "../src/lib/theme";
 import Landing from "../src/marketing/Landing";
@@ -25,7 +25,7 @@ function landing() {
 }
 
 describe("the hero", () => {
-  it("leads with the one-click demo, then a free workspace", () => {
+  it("leads with the one-click demo, then the film and a free workspace", () => {
     publicStats.mockRejectedValue(new Error("offline"));
     const { container } = landing();
     const ctas = [
@@ -34,9 +34,23 @@ describe("the hero", () => {
 
     expect(ctas.map((a) => a.getAttribute("href"))).toEqual([
       "/login?demo=1",
+      "#film",
       "/signup",
     ]);
     expect(ctas[0].className).toContain("btn-primary");
+  });
+
+  it("plays the film from its second button", () => {
+    publicStats.mockRejectedValue(new Error("offline"));
+    const play = vi
+      .spyOn(HTMLMediaElement.prototype, "play")
+      .mockResolvedValue(undefined);
+    const { container } = landing();
+
+    fireEvent.click(container.querySelector('.m-cta a[href="#film"]')!);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(play.mock.contexts[0]).toBe(container.querySelector("#film video"));
+    play.mockRestore();
   });
 
   it("quotes this instance's own figures, and nothing when it can't reach them", async () => {
