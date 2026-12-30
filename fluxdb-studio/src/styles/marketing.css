@@ -685,7 +685,7 @@
 @media (max-width: 1023px) {
   .m-hero {
     min-height: calc(100svh - var(--m-nav-h));
-    padding: var(--space-8) 0 var(--space-10);
+    padding: clamp(20px, 100svh - 672px, 32px) 0 var(--space-10);
   }
   .m-hero-grid {
     display: flex;
@@ -720,10 +720,11 @@
   .m-live-label {
     flex-basis: 100%;
   }
-  /* On a short phone the collage gives up height before the buttons do. */
+  /* On a short phone the collage gives up height before the buttons do: an
+     iPhone's browser bars leave about 660px. */
   .m-hero .m-collage {
-    min-height: clamp(180px, 100svh - 592px, 260px);
-    margin-block: var(--space-5);
+    min-height: clamp(160px, 100svh - 592px, 260px);
+    margin-block: clamp(12px, 100svh - 684px, 20px);
   }
 }
 
