@@ -6,6 +6,7 @@
 .runtime
 **/data
 FluxDB-v*
+FluxDB-Intro
 .env
 .env.*
 **/*.log

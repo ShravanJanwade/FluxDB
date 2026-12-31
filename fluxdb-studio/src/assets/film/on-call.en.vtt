@@ -1,0 +1,153 @@
+WEBVTT
+
+00:00:00.940 --> 00:00:03.830
+[Asha] Max. Did you just
+close the checkout ticket?
+
+00:00:03.950 --> 00:00:05.980
+[Max] Yeah. Everything's green!
+
+00:00:06.110 --> 00:00:10.340
+[Asha] Then why does this customer
+say, “I tapped Pay three times”?
+
+00:00:10.490 --> 00:00:11.300
+[Max] When?
+
+00:00:11.470 --> 00:00:12.800
+[Asha] 02:24.
+
+00:00:13.030 --> 00:00:14.430
+[Asha] You're on call.
+
+00:00:14.460 --> 00:00:17.850
+Trust the latest reading, or rewind?
+
+00:00:20.090 --> 00:00:21.200
+[Max] Rewind!
+
+00:00:22.760 --> 00:00:25.680
+[Max] FluxDB stores a
+history of measurements.
+
+00:00:25.710 --> 00:00:28.820
+That green number? It's
+just the latest one.
+
+00:00:29.060 --> 00:00:32.140
+[Asha] Okay. Let's follow one
+minute of checkout traffic.
+
+00:00:32.290 --> 00:00:35.040
+[Max] The app sends a line.
+Service is the tag.
+
+00:00:35.120 --> 00:00:37.260
+[Max] Errors and latency are fields.
+
+00:00:37.290 --> 00:00:39.840
+Add a timestamp, and you've got a point.
+
+00:00:40.170 --> 00:00:42.850
+[Asha] Six services.
+Which ones slowed down?
+
+00:00:43.000 --> 00:00:45.450
+[Max] Run this. Group by service
+
+00:00:45.480 --> 00:00:48.220
+and rank the highest p99.
+
+00:00:48.340 --> 00:00:52.370
+[Asha] As in, 99% of requests
+finished within that time?
+
+00:00:52.550 --> 00:00:57.780
+[Max] Exactly. Payments and checkout
+both hit about 1.2 seconds.
+
+00:00:58.010 --> 00:01:01.150
+[Asha] And the database CPU hit 91%!
+
+00:01:01.180 --> 00:01:02.640
+Found our culprit?
+
+00:01:02.860 --> 00:01:06.220
+[Max] Your call. Is that
+proof, or just a clue?
+
+00:01:08.430 --> 00:01:10.100
+[Asha] Just a clue. Look!
+
+00:01:10.130 --> 00:01:13.870
+In this demo, a payment
+dependency timed out.
+
+00:01:14.130 --> 00:01:19.110
+[Max] Here's a curveball. Imagine the
+server crashes before the next flush.
+
+00:01:19.330 --> 00:01:22.370
+[Asha] The write was confirmed.
+Did we lose it?
+
+00:01:25.340 --> 00:01:30.590
+[Max] Nope. By default, FluxDB syncs
+a write-ahead log to disk first.
+
+00:01:30.750 --> 00:01:35.880
+[Asha] Then it sorts the points in memory,
+and flushes them to compressed files.
+
+00:01:36.020 --> 00:01:39.730
+[Max] Queries read both. Wanna
+put that log to the test?
+
+00:01:40.060 --> 00:01:43.900
+[Asha] 230,500 points confirmed.
+
+00:01:43.930 --> 00:01:45.600
+Stop the process?
+
+00:01:47.370 --> 00:01:50.670
+[Max] Restarting. Replaying the log.
+
+00:01:50.910 --> 00:01:53.110
+[Asha] Wait. Every single point?
+
+00:01:53.290 --> 00:01:56.440
+[Max] In this run? Yeah. Same disk.
+
+00:01:56.950 --> 00:02:01.830
+[Asha] Next time, I want a dashboard
+and an alert before a customer calls.
+
+00:02:01.960 --> 00:02:03.980
+[Max] Save the chart. Set a threshold.
+
+00:02:04.010 --> 00:02:06.260
+The monitor checks every minute.
+
+00:02:06.480 --> 00:02:10.460
+[Asha] So do we need Prometheus
+and Grafana for that?
+
+00:02:10.620 --> 00:02:15.900
+[Max] No. FluxDB handles storage,
+charts, and monitors in one process.
+
+00:02:16.040 --> 00:02:17.950
+[Max] One server to run.
+
+00:02:17.980 --> 00:02:20.650
+The catch? No built-in failover.
+
+00:02:20.990 --> 00:02:23.670
+[Asha] Max? About that ticket...
+
+00:02:23.860 --> 00:02:25.780
+[Max] Already reopened!
+
+00:02:26.100 --> 00:02:29.730
+[Asha] Your turn. Open the
+demo and find the spike.

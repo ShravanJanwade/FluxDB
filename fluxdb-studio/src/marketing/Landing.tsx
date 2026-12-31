@@ -17,7 +17,7 @@ import { api } from "../lib/api";
 import { count, decimal, uptime } from "../lib/format";
 import type { PublicStats } from "../lib/types";
 import { CHECKOUT, HeroCollage, MiniChart, PAYMENTS, SEARCH } from "./collage";
-import { Film, FILM_LENGTH, type FilmHandle } from "./film";
+import { Film, INTRO_LENGTH, type FilmHandle } from "./film";
 import { LiquidType, PinnedChapters, type Chapter } from "./moments";
 import { MegaNav, REPOSITORY } from "./nav";
 import "../styles/marketing.css";
@@ -90,8 +90,8 @@ function Hero({
               onWatch();
             }}
           >
-            <Play size={15} aria-hidden /> Watch the film{" "}
-            <span className="m-pill-note">{FILM_LENGTH}</span>
+            <Play size={15} aria-hidden /> Watch the intro{" "}
+            <span className="m-pill-note">{INTRO_LENGTH}</span>
           </a>
           <Link className="m-cta-alt m-link" to="/signup">
             or start a free workspace
@@ -802,7 +802,7 @@ function ClosingFooter({ version }: { version?: string }) {
       title: "Product",
       links: [
         { label: "Live demo", href: "/login?demo=1" },
-        { label: "The film", href: "#film" },
+        { label: "The films", href: "#film" },
         { label: "The console", href: "#product" },
         { label: "Storage engine", href: "#engine" },
         { label: "Use cases", href: "#use-cases" },
