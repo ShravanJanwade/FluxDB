@@ -25,7 +25,7 @@ function landing() {
 }
 
 describe("the hero", () => {
-  it("leads with the one-click demo, then the film and a free workspace", () => {
+  it("leads with the one-click demo, then the films and a free workspace", () => {
     publicStats.mockRejectedValue(new Error("offline"));
     const { container } = landing();
     const ctas = [
@@ -40,14 +40,16 @@ describe("the hero", () => {
     expect(ctas[0].className).toContain("btn-primary");
   });
 
-  it("plays the film from its second button", () => {
+  it("plays the intro from its second button", () => {
     publicStats.mockRejectedValue(new Error("offline"));
     const play = vi
       .spyOn(HTMLMediaElement.prototype, "play")
       .mockResolvedValue(undefined);
     const { container } = landing();
 
-    fireEvent.click(container.querySelector('.m-cta a[href="#film"]')!);
+    const watch = container.querySelector('.m-cta a[href="#film"]')!;
+    expect(watch.textContent).toContain("0:37");
+    fireEvent.click(watch);
     expect(play).toHaveBeenCalledTimes(1);
     expect(play.mock.contexts[0]).toBe(container.querySelector("#film video"));
     play.mockRestore();

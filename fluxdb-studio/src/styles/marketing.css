@@ -1246,7 +1246,7 @@
   }
 }
 
-/* ---------- the film: a player over its own time axis ---------- */
+/* ---------- the films: one stage over its own time axis ---------- */
 
 .marketing .m-cta .m-pill-lg {
   min-height: 48px;
@@ -1261,7 +1261,15 @@
   color: var(--m-secondary);
 }
 
-/* One screen where the film fits beside its heading, taller where it cannot. */
+/* The films' own colours. Only what sits inside their frame uses them. */
+.m-film {
+  --film-ink: #151329;
+  --film-paper: #fff4da;
+  --film-yellow: #ffdb33;
+  --film-teal: #33e4d2;
+}
+
+/* One screen where the stage fits beside its heading, taller where it cannot. */
 @media (min-width: 1024px) and (min-height: 700px) {
   .m-film {
     height: auto;
@@ -1272,11 +1280,11 @@
 .m-film-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-8) var(--m-gap);
+  gap: var(--space-6) var(--m-gap);
 }
 
-.m-film-copy {
-  grid-column: 1 / span 3;
+.m-film-grid > * {
+  grid-column: 1 / -1;
 }
 
 .m-film-copy h2 {
@@ -1295,83 +1303,135 @@
   color: var(--m-secondary);
 }
 
-.m-film-cc {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  margin-top: var(--space-5);
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: color-mix(in oklab, var(--m-ink) 8%, var(--m-bg));
-  color: var(--m-ink);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    color 160ms ease,
-    transform 160ms var(--ease-out);
-}
-
-.m-film-cc:hover {
-  background: color-mix(in oklab, var(--m-ink) 14%, var(--m-bg));
-}
-
-.m-film-cc:active {
-  transform: scale(0.97);
-}
-
-.m-film-cc[aria-pressed="true"] {
-  background: var(--m-action);
-  color: var(--m-action-ink);
-}
-
 /* Never taller than the screen, whichever way a phone is held. */
-.m-film-side {
-  grid-column: 4 / span 9;
-  max-width: calc((100svh - var(--m-nav-h) - 24px) * 16 / 9);
-}
-
-/* Beside its heading the film gives up more, so its axis stays in view too. */
-@media (min-width: 1280px) and (min-height: 700px) {
-  .m-film-side {
-    justify-self: end;
-    width: min(100%, calc((100svh - 290px) * 16 / 9));
-  }
+.m-film-stage,
+.m-film-axes {
+  width: min(100%, calc((100svh - var(--m-nav-h) - 24px) * 16 / 9));
 }
 
 .m-film-stage {
   position: relative;
+  isolation: isolate;
   container-type: inline-size;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 14px;
-  background: #000000;
+  background: var(--film-ink);
   box-shadow: 0 0 0 1px var(--m-line);
   scroll-margin: calc(var(--m-nav-h) + 16px) 0 16px;
 }
 
-.m-film-stage video {
+/* The film on stage. The other keeps its place behind it, out of sight. */
+.m-film-reel {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  visibility: hidden;
+  transition: visibility 0s 540ms;
+}
+
+.m-film-reel.is-on {
+  z-index: 1;
+  visibility: visible;
+  transition: none;
+}
+
+.m-film-reel video {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.m-film-stage video:focus-visible {
+.m-film-reel video:focus-visible {
   outline-offset: -2px;
 }
 
 /* Browsers size captions from the film's height: too large here, too small on a phone. */
-.m-film-stage video::cue {
+.m-film-reel video::cue {
   font-family: var(--font);
   font-size: 19px;
-  background: rgba(8, 14, 25, 0.88);
+  background: rgba(21, 19, 41, 0.9);
 }
 
-.m-film-stage video:fullscreen::cue {
+.m-film-reel video:fullscreen::cue {
   font-size: 3.2vh;
+}
+
+/* The films cut from scene to scene behind four slanted stripes. The stage
+   changes film the same way: the new one is uncovered along the band's own
+   slant, forwards for the next film and backwards for the one before. */
+.m-film-wipe {
+  position: absolute;
+  z-index: 2;
+  top: -10cqw;
+  left: 0;
+  width: 49cqw;
+  height: 76.25cqw;
+  background: linear-gradient(
+    90deg,
+    var(--film-ink) 25%,
+    var(--film-yellow) 25% 50%,
+    var(--film-teal) 50% 75%,
+    var(--film-ink) 75%
+  );
+  transform: translateX(126cqw) rotate(17deg);
+  pointer-events: none;
+}
+
+.m-film-stage[data-move="next"] .m-film-wipe {
+  animation: m-film-band 540ms cubic-bezier(0.45, 0, 0.3, 1);
+}
+
+.m-film-stage[data-move="next"] .m-film-reel.is-on {
+  animation: m-film-next 540ms cubic-bezier(0.45, 0, 0.3, 1);
+}
+
+.m-film-stage[data-move="back"] .m-film-wipe {
+  animation: m-film-band-back 540ms cubic-bezier(0.45, 0, 0.3, 1);
+}
+
+.m-film-stage[data-move="back"] .m-film-reel.is-on {
+  animation: m-film-back 540ms cubic-bezier(0.45, 0, 0.3, 1);
+}
+
+@keyframes m-film-band {
+  from {
+    transform: translateX(-75cqw) rotate(17deg);
+  }
+}
+
+@keyframes m-film-band-back {
+  to {
+    transform: translateX(-75cqw) rotate(17deg);
+  }
+}
+
+/* The edge runs down the middle of the band, 8.6% ahead of it at the top. */
+@keyframes m-film-next {
+  from {
+    clip-path: polygon(-70% 0, -41.9% 0, -59.1% 100%, -70% 100%);
+  }
+  to {
+    clip-path: polygon(-70% 0, 159.1% 0, 141.9% 100%, -70% 100%);
+  }
+}
+
+@keyframes m-film-back {
+  from {
+    clip-path: polygon(159.1% 0, 170% 0, 170% 100%, 141.9% 100%);
+  }
+  to {
+    clip-path: polygon(-41.9% 0, 170% 0, 170% 100%, -59.1% 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-film-wipe {
+    display: none;
+  }
+  .m-film-stage[data-move] .m-film-reel.is-on {
+    animation: none;
+  }
 }
 
 /* The poster is one large button. It lifts off when the first frame is up. */
@@ -1383,7 +1443,8 @@
   height: 100%;
   padding: 0;
   border: 0;
-  background: #0e1a28;
+  border-radius: inherit;
+  background: var(--film-ink);
   cursor: pointer;
   transition:
     opacity 260ms ease,
@@ -1398,129 +1459,147 @@
     visibility 0s 260ms;
 }
 
-.m-film-poster:focus-visible {
-  outline-offset: -4px;
-  border-radius: 14px;
-}
-
 .m-film-poster img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-/* Until the picture arrives, the play mark waits on the picture's own ink. The
-   dial comes with it: alone, its ticks would float on nothing. */
-.m-film-poster:not(.is-pictured) img,
-.m-film-poster:not(.is-pictured) .m-film-dial {
-  opacity: 0;
-}
-
-.m-film-poster img,
-.m-film-dial {
   transition: opacity 240ms ease;
 }
 
-/* The dial's moving parts, laid over the dial on the poster. */
-.m-film-dial {
+/* Until the picture arrives, the play tag waits on the films' own ink. */
+.m-film-poster:not(.is-pictured) img {
+  opacity: 0;
+}
+
+/* A poster this bright needs a ring of both light and dark. */
+.m-film-poster:focus-visible {
+  outline: 3px solid var(--film-paper);
+  outline-offset: -3px;
+}
+
+.m-film-poster:focus-visible::after {
+  content: "";
   position: absolute;
-  left: 50.31%;
-  top: 6.85%;
-  width: 47.917%;
-  aspect-ratio: 1;
+  inset: 3px;
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 2px var(--film-ink);
 }
 
-.m-film-dial svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-9deg);
-  transition: transform 900ms var(--ease-drawer);
-}
-
-.m-film-face {
+/* The play mark is one of the films' own tags: an ink edge, a hard shadow and
+   a slight tilt. It lifts under the pointer and is pressed flat by it. */
+.m-film-tag {
+  --lift: clamp(3px, 0.5cqw, 5px);
   position: absolute;
-  left: 62.55%;
-  top: 28.61%;
-  display: grid;
-  place-items: center;
-  width: 23.44%;
-  aspect-ratio: 1;
-  color: #f4f7fc;
-  transition: transform 260ms var(--ease-out);
-}
-
-.m-film-face svg {
-  width: 34%;
-  height: 34%;
-}
-
-.m-film-face .lucide-play {
-  fill: currentColor;
-  transform: translateX(7%);
-}
-
-/* The readout under the play mark, where the film's own dial keeps its seconds. */
-.m-film-face span {
-  position: absolute;
-  bottom: 15%;
-  font-family: var(--font-mono);
-  font-size: 1.7cqw;
+  left: 3.4cqw;
+  bottom: 4cqw;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.5em 0.75em 0.5em 0.6em;
+  border: max(2px, 0.28cqw) solid var(--film-ink);
+  background: var(--film-yellow);
+  color: var(--film-ink);
+  font-size: clamp(1.0625rem, 2.9cqw, 1.75rem);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-  color: #ff7740;
+  line-height: 1;
+  box-shadow: var(--lift) var(--lift) 0 var(--film-ink);
+  transform: rotate(-2.2deg);
+  transition:
+    transform 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
 }
 
-.m-film-poster:active .m-film-face {
-  transform: scale(0.95);
+.m-film-tag svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.m-film-tag .lucide-play {
+  fill: currentColor;
+}
+
+.m-film-poster:active .m-film-tag {
+  transform: rotate(-2.2deg) translate(var(--lift), var(--lift));
+  box-shadow: 0 0 0 var(--film-ink);
   transition-duration: 90ms;
 }
 
-/* The pointer winds the dial back one mark of twelve. */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .m-film-poster:hover .m-film-dial svg {
-    transform: rotate(-39deg);
-  }
-  .m-film-poster:hover .m-film-face {
-    transform: scale(1.06);
-  }
-  .m-film-poster:active .m-film-face {
-    transform: scale(0.97);
+@media (hover: hover) and (pointer: fine) {
+  .m-film-poster:hover:not(:active) .m-film-tag {
+    transform: rotate(-2.2deg) translate(-2px, -2px) scale(1.04);
+    box-shadow: calc(var(--lift) + 3px) calc(var(--lift) + 3px) 0
+      var(--film-ink);
   }
 }
 
-/* Only a slow connection sees it keep turning. It stops where it is as the
-   poster lifts, rather than jumping back. */
-.m-film-poster.is-loading .m-film-dial,
-.m-film-poster.is-off .m-film-dial {
-  animation: m-rewind 2.4s linear 300ms infinite;
+/* Only a slow connection sees this: the countdown bar from the films' own
+   questions, filling where the length was. */
+.m-film-tag i {
+  position: absolute;
+  right: 0.75em;
+  width: 1.85em;
+  height: 0.62em;
+  color: color-mix(in oklab, var(--film-ink) 26%, var(--film-yellow));
+  visibility: hidden;
 }
 
-.m-film-poster.is-off .m-film-dial {
-  animation-play-state: paused;
+.m-film-tag i,
+.m-film-tag i::before {
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 0.35em,
+    transparent 0.35em 0.5em
+  );
 }
 
-@keyframes m-rewind {
+.m-film-tag i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  color: var(--film-ink);
+  animation: m-film-count 1.4s steps(4, jump-none) infinite paused;
+}
+
+.m-film-poster.is-loading .m-film-tag span {
+  visibility: hidden;
+  transition: visibility 0s 250ms;
+}
+
+.m-film-poster.is-loading .m-film-tag i {
+  visibility: visible;
+  transition: visibility 0s 250ms;
+}
+
+.m-film-poster.is-loading .m-film-tag i::before {
+  animation-play-state: running;
+}
+
+@keyframes m-film-count {
+  from {
+    clip-path: inset(0 81% 0 0);
+  }
   to {
-    transform: rotate(-1turn);
+    clip-path: inset(0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .m-film-poster.is-loading .m-film-face {
-    opacity: 0.45;
+  .m-film-tag i::before {
+    animation: none;
+    opacity: 0.5;
   }
 }
 
 .m-film-note {
   position: absolute;
-  inset: auto 0 0;
+  inset: 0 0 auto;
   display: grid;
   place-items: center;
   min-height: 14%;
-  background: var(--code-raised);
-  color: var(--code-text);
+  background: var(--film-ink);
+  color: var(--film-paper);
   font-size: 0.9375rem;
   pointer-events: none;
 }
@@ -1538,14 +1617,15 @@
   justify-items: start;
   padding: 0 clamp(20px, 8cqw, 88px);
   border-radius: inherit;
-  background: var(--code-bg);
-  color: var(--code-text);
+  background: var(--film-ink);
+  color: var(--film-paper);
   outline: none;
   animation: m-fade 320ms ease both;
 }
 
+/* It breaks between its two sentences. Safari's "pretty" would add a third line. */
 .m-film-after p:first-child {
-  max-width: 14ch;
+  text-wrap: wrap;
   font-size: clamp(1.375rem, 5.6cqw, 3.25rem);
   font-weight: 500;
   line-height: 1.05;
@@ -1556,7 +1636,7 @@
   margin-top: var(--space-4);
   max-width: 40ch;
   font-size: 1.0625rem;
-  color: var(--code-muted);
+  color: color-mix(in oklab, var(--film-paper) 72%, var(--film-ink));
 }
 
 .m-film-after > div {
@@ -1567,28 +1647,28 @@
 }
 
 .marketing .m-film-after a.m-pill {
-  border-color: var(--code-text);
-  background: var(--code-text);
-  color: var(--code-bg);
+  border-color: var(--film-yellow);
+  background: var(--film-yellow);
+  color: var(--film-ink);
 }
 
 .marketing .m-film-after a.m-pill:hover {
-  border-color: #ffffff;
-  background: #ffffff;
+  border-color: var(--film-paper);
+  background: var(--film-paper);
 }
 
 .marketing .m-film-after .m-film-again {
   border-color: transparent;
-  background: var(--code-raised);
-  color: var(--code-text);
+  background: color-mix(in oklab, var(--film-paper) 14%, var(--film-ink));
+  color: var(--film-paper);
 }
 
 .marketing .m-film-after .m-film-again:hover {
-  background: color-mix(in oklab, var(--code-text) 18%, var(--code-bg));
+  background: color-mix(in oklab, var(--film-paper) 22%, var(--film-ink));
 }
 
 .marketing .m-film-after :focus-visible {
-  outline-color: var(--code-text);
+  outline-color: var(--film-paper);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1597,13 +1677,159 @@
   }
 }
 
-/* The chapters are the film's time axis: each one as wide as it is long. */
+/* The two films, in the order to watch them. */
+.m-film-picks {
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  margin: 0 -10px;
+}
+
+.m-film-pick {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  column-gap: 14px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--m-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    transform 160ms var(--ease-out);
+}
+
+/* Only for a mouse: on a phone the last film tapped would go on looking picked. */
+@media (hover: hover) and (pointer: fine) {
+  .m-film-pick:hover {
+    background: color-mix(in oklab, var(--m-ink) 5%, var(--m-bg));
+  }
+  .m-film-pick:hover .m-film-thumb span {
+    background: var(--film-yellow);
+    color: var(--film-ink);
+  }
+  .m-film-cc:hover {
+    background: color-mix(in oklab, var(--m-ink) 14%, var(--m-bg));
+  }
+  .m-film-mark:hover {
+    color: var(--m-ink);
+  }
+  .m-film-mark:hover i {
+    background: var(--m-muted);
+  }
+}
+
+.m-film-pick:active {
+  transform: scale(0.985);
+}
+
+.m-film-pick.is-now {
+  background: color-mix(in oklab, var(--m-ink) 8%, var(--m-bg));
+}
+
+.m-film-pick strong {
+  align-self: end;
+  color: var(--m-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.m-film-pick > span:last-child {
+  text-wrap: balance;
+}
+
+.m-film-thumb {
+  position: relative;
+  grid-row: span 2;
+  align-self: center;
+  aspect-ratio: 16 / 9;
+  border-radius: 7px;
+  background: var(--film-ink);
+}
+
+.m-film-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.m-film-thumb span {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--film-ink);
+  color: var(--film-paper);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.m-film-cc {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--m-ink) 8%, var(--m-bg));
+  color: var(--m-ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.m-film-cc:active {
+  transform: scale(0.97);
+}
+
+.m-film-cc[aria-pressed="true"] {
+  background: var(--m-action);
+  color: var(--m-action-ink);
+}
+
+/* The chapters are a film's time axis: each one as wide as it is long. Both
+   axes share one cell, so the page keeps its length when the films change. */
+.m-film-axes {
+  display: grid;
+}
+
 .m-film-axis {
+  grid-area: 1 / 1;
+  align-self: start;
   list-style: none;
   display: grid;
   grid-template-columns: var(--axis);
   gap: 3px;
-  margin-top: var(--space-4);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 160ms ease,
+    visibility 0s 160ms;
+}
+
+.m-film-axis.is-on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 240ms ease 160ms;
 }
 
 .m-film-axis li {
@@ -1669,7 +1895,6 @@
   transition: transform 260ms linear;
 }
 
-.m-film-mark:hover,
 .m-film-mark.is-now {
   color: var(--m-ink);
 }
@@ -1678,18 +1903,46 @@
   color: var(--m-accent);
 }
 
-.m-film-mark:hover i {
-  background: var(--m-muted);
-}
-
 .m-film-mark:active {
   color: var(--m-accent);
 }
 
-@media (max-width: 1279px) {
-  .m-film-copy,
-  .m-film-side {
-    grid-column: 1 / -1;
+/* Wide enough for the stage to stand beside its heading and the list. */
+@media (min-width: 1280px) {
+  .m-film-grid {
+    grid-template-rows: auto 1fr auto;
+    row-gap: var(--space-4);
+  }
+  .m-film-copy {
+    grid-area: 1 / 1 / auto / span 3;
+  }
+  .m-film-picks {
+    grid-area: 2 / 1 / auto / span 3;
+    align-self: end;
+    margin-top: var(--space-4);
+  }
+  .m-film-cc {
+    grid-area: 3 / 1 / auto / span 3;
+    align-self: start;
+  }
+  .m-film-stage {
+    grid-area: 1 / 4 / span 2 / -1;
+    align-self: start;
+  }
+  .m-film-axes {
+    grid-area: 3 / 4 / auto / -1;
+  }
+  .m-film-stage,
+  .m-film-axes {
+    justify-self: end;
+  }
+}
+
+/* There the stage gives up more height, so its axis stays in view too. */
+@media (min-width: 1280px) and (min-height: 700px) {
+  .m-film-stage,
+  .m-film-axes {
+    width: min(100%, calc((100svh - 290px) * 16 / 9));
   }
 }
 
@@ -1703,18 +1956,31 @@
   .m-film-copy h2 {
     grid-column: 1 / span 5;
   }
-  .m-film-copy > div {
-    grid-column: 7 / span 6;
-  }
   .m-film-copy p {
+    grid-column: 7 / span 6;
     margin-top: 0;
   }
 }
 
-/* Too narrow for nine marks in a row, so the axis wraps onto three lines. */
+/* Two films side by side under the stage, with the captions button after them. */
+@media (min-width: 640px) and (max-width: 1279px) {
+  .m-film-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .m-film-picks {
+    grid-column: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .m-film-cc {
+    grid-column: 2;
+    align-self: center;
+  }
+}
+
+/* Too narrow for the marks in a row, so the axis wraps onto lines. */
 @media (max-width: 859px) {
   .m-film-axis {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--across), minmax(0, 1fr));
     row-gap: var(--space-2);
   }
   .m-film-mark {
@@ -1723,13 +1989,8 @@
 }
 
 @container (max-width: 559px) {
-  .m-film-face span,
   .m-film-after p + p {
     display: none;
-  }
-  .m-film-face svg {
-    width: 44%;
-    height: 44%;
   }
   .m-film-after > div {
     margin-top: var(--space-4);
@@ -1741,8 +2002,20 @@
   }
 }
 
+/* On a small phone the second button keeps its mark and drops its words. */
+@container (max-width: 379px) {
+  .marketing .m-film-after .m-film-again {
+    width: 44px;
+    padding: 0;
+  }
+  .m-film-again span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
 @media (max-width: 639px) {
-  .m-film-stage video::cue {
+  .m-film-reel video::cue {
     font-size: 14px;
   }
   .m-film-cc {
