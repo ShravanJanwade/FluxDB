@@ -424,8 +424,8 @@ definition is not evidence of a successful hosted run.
 - **Bounded telemetry.** Request history is the last 2,000 application requests,
   in memory, reset on restart. It measures server processing time only — not
   network latency, CPU utilisation or disk IOPS.
-- **A sleeping hosted demo.** The public deployment scales to zero after 30 idle
-  minutes and takes a few seconds to wake on the next visit. Its data directory
+- **A sleeping hosted demo.** The public deployment scales to zero when nobody is
+  using it and takes a few seconds to wake on the next visit. Its data directory
   is archived every five minutes and on every stop, so points survive sleeps
   and redeploys, but a crash can lose the last few minutes of writes.
 

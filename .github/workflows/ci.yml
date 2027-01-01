@@ -108,28 +108,48 @@ jobs:
           # And the token API must not be reachable without the token.
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' \
             http://127.0.0.1:8086/api/v1/databases)" = "401"
-      # Hosts that scale to zero set PERSIST_DIR: data written before a stop has
-      # to be there after the next start, and the showcase must be re-seeded
-      # rather than restored so its incident stays recent.
+      # Hosts that scale to zero set PERSIST_URL, a signed URL to a Blob Storage
+      # container. Azurite is Microsoft's local Blob Storage.
+      - name: Start a local Blob Storage
+        run: |
+          key="$(openssl rand -base64 32)"
+          docker run --detach --name azurite --network host --env AZURITE_ACCOUNTS="fluxdb:$key" \
+            mcr.microsoft.com/azure-storage/azurite azurite-blob --skipApiVersionCheck --disableProductStyleUrl
+          export AZURE_STORAGE_CONNECTION_STRING="DefaultEndpointsProtocol=http;AccountName=fluxdb;AccountKey=$key;BlobEndpoint=http://127.0.0.1:10000/fluxdb;"
+          for _ in $(seq 1 30); do
+            if az storage container create --name archives --only-show-errors -o none 2> /dev/null; then break; fi
+            sleep 1
+          done
+          signature="$(az storage container generate-sas --name archives --permissions rcw \
+            --expiry "$(date -u -d '+1 day' +%Y-%m-%dT%H:%MZ)" --only-show-errors -o tsv)"
+          echo "PERSIST_URL=http://127.0.0.1:10000/fluxdb/archives?$signature" >> "$GITHUB_ENV"
+      # Data written before a stop has to be there after the next start, and the
+      # showcase must be re-seeded rather than restored so its incident stays
+      # recent.
       - name: Archive the data directory on stop and restore it on the next start
         run: |
-          persist="$RUNNER_TEMP/persist"
-          mkdir -p "$persist" && chmod 777 "$persist"
           token="$(openssl rand -hex 32)"
+          session="$(openssl rand -hex 32)"
+          site=http://127.0.0.1:8087
+          # As much CPU and memory as on Azure. A visitor waits for this start, so
+          # one that has become slow fails here.
           boot() {
-            docker run --detach --name fluxdb-persist \
-              --env FLUXDB_TOKEN="$token" \
-              --env FLUXDB_SESSION_SECRET="$(openssl rand -hex 32)" \
-              --env PERSIST_DIR=/persist --volume "$persist:/persist" \
-              --publish 8087:8086 fluxdb:ci
-            for _ in $(seq 1 60); do
-              if curl --silent --fail http://127.0.0.1:8087/health > /dev/null; then return 0; fi
-              sleep 2
+            began="$(date +%s%3N)"
+            docker run --detach --name fluxdb-persist --network host --cpus 0.25 --memory 512m \
+              --env FLUXDB_ADDR=127.0.0.1:8087 \
+              --env FLUXDB_TOKEN="$token" --env FLUXDB_SESSION_SECRET="$session" \
+              --env PERSIST_URL fluxdb:ci
+            until curl --silent --fail "$site/health" > /dev/null; do
+              if [ $(($(date +%s%3N) - began)) -gt 15000 ]; then
+                docker logs fluxdb-persist
+                echo "::error::FluxDB did not answer within 15 seconds of starting"
+                return 1
+              fi
+              sleep 0.05
             done
-            docker logs fluxdb-persist
-            return 1
+            echo "::notice title=Start-up::$1: answering $(($(date +%s%3N) - began)) ms after docker run, on a quarter of a core"
           }
-          boot
+          boot 'First start'
           python3 - "$token" <<'PY'
           import sys
           sys.path.insert(0, "sdk/python")
@@ -139,14 +159,17 @@ jobs:
           point = {"measurement": "cpu", "tags": {"host": "ci"}, "timestamp": "1700000000000000000", "fields": {"usage": 42.5}}
           assert client.write("persisted", [point])["written"] == 1
           PY
-          docker stop --time 90 fluxdb-persist
+          # Stopping takes the final archive, within the 30 seconds Azure allows.
+          docker stop --time 30 fluxdb-persist
           docker logs fluxdb-persist 2>&1 | grep '\[persist\] saved'
           docker rm fluxdb-persist
-          tar -tzf "$persist/fluxdb-data.tar.gz" | grep -q persisted
-          if tar -tzf "$persist/fluxdb-data.tar.gz" | grep -q tdemofluxdb99_production; then
+          curl --silent --fail --output archive.tar.gz "${PERSIST_URL/\?//fluxdb-data.tar.gz?}"
+          tar -tzf archive.tar.gz | grep -q persisted
+          if tar -tzf archive.tar.gz | grep -q tdemofluxdb99_production; then
             echo "The showcase was archived"; exit 1
           fi
-          boot
+          # The next start has an empty disk, and the data is still there.
+          boot 'Start from an archive'
           docker logs fluxdb-persist 2>&1 | grep '\[persist\] restored'
           python3 - "$token" <<'PY'
           import sys
@@ -156,10 +179,10 @@ jobs:
           points = client.read("persisted")["points"]
           assert len(points) == 1 and points[0]["fields"]["usage"] == 42.5, points
           PY
-          curl --silent --fail http://127.0.0.1:8087/api/cloud/config | grep -q demo_project_id
+          curl --silent --fail "$site/api/cloud/config" | grep -q demo_project_id
       - if: always()
         run: docker logs fluxdb-ci || true
       - if: always()
         run: docker logs fluxdb-persist || true
       - if: always()
-        run: docker rm --force fluxdb-ci fluxdb-persist || true
+        run: docker rm --force fluxdb-ci fluxdb-persist azurite || true

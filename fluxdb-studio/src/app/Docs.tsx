@@ -772,7 +772,7 @@ python scripts/restore.py snapshot.json --database restored \\
               deleted after 24 hours.
             </li>
             <li>
-              The hosted demo scales to zero after 30 idle minutes and takes a
+              The hosted demo scales to zero when nobody is using it and takes a
               few seconds to wake. Its data directory is archived every five
               minutes and on every stop, so a crash can lose the last few
               minutes of writes.

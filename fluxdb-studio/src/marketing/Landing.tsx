@@ -760,7 +760,7 @@ function Limits() {
     ],
     [
       "Demo sleeps",
-      "The hosted instance scales to zero after 30 idle minutes; the first visit after that takes a few seconds.",
+      "The hosted instance scales to zero when nobody is using it; the first visit after that takes a few seconds.",
     ],
   ];
   return (

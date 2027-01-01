@@ -4,15 +4,15 @@ FluxDB runs as one container on Azure Container Apps that only runs while it is
 being used, which keeps a year of hosting well inside the $100 Azure for
 Students credit, shared with CodeLens.
 
-- **Stays on for the first 48 hours,** visitors or not, so it can collect data
-  and you can try it without waiting for it to wake.
-- **Then sleeps after 30 idle minutes.** Zero replicas cost nothing. The next
-  visit starts it again in a few seconds, and it goes back to sleep 30 minutes
-  after the last request.
+- **Sleeps when nobody is using it.** Zero replicas cost nothing, and the next
+  visit starts it again. The environment is an
+  [express](https://learn.microsoft.com/en-us/azure/container-apps/express-overview)
+  one: it stops the app about five minutes after the last request, and wakes it
+  in a few seconds.
 - **Keeps its data.** The engine works on the container's fast local disk, and
-  `deploy/azure/persist-datadir.sh` archives the data directory to an Azure
-  Files share every five minutes when something changed and again on every
-  stop. The next start restores the newest archive.
+  `deploy/azure/persist-datadir.sh` archives the data directory to Azure Blob
+  Storage every five minutes when something changed and again on every stop. The
+  next start restores the newest archive.
 - **Deploys itself.** Every push to `master` builds the image, publishes it to
   GitHub Container Registry and updates the app.
 
@@ -22,8 +22,7 @@ Students credit, shared with CodeLens.
 | --- | --- | --- |
 | Container Apps environment `cae-portfolio` | Shared with CodeLens. No dedicated plan and no Log Analytics workspace. | $0 |
 | Container app `fluxdb` (0.25 vCPU, 0.5 GiB) | Billed per second, only while running. | $0 for the first ~200 running hours a month (free grant), then about $0.03/hour |
-| The 48-hour warm-up | One replica, once. | About a quarter of one month's free grant, so normally $0 |
-| Storage account + 5 GiB `fluxdb-data` share | Data archives. Billed for the few MB used. | a few cents a month |
+| Storage account, container `fluxdb-data` | Data archives. Billed for the few MB used. | a few cents a month |
 | GitHub Container Registry | Holds the image. Free for public images. | $0 (Azure Container Registry would be ~$5/month) |
 | Managed identity, budget alert | Deploy sign-in and spend emails. | $0 |
 
@@ -35,7 +34,7 @@ while busy, which is why nothing here is always on. (Prices are East US list
 prices and vary a little by region.)
 
 `fluxdb-studio/public/robots.txt` asks search crawlers not to crawl the demo,
-since every crawler visit would wake it for half an hour.
+since every crawler visit would wake it.
 
 ## How the data survives sleeping
 
@@ -60,8 +59,9 @@ of the archive: existing accounts carry over, and a crash cannot lose them. A
 crash can lose at most the last five minutes of points.
 
 If the server ever fails to open a restored archive, the wrapper keeps it as
-`fluxdb-data.tar.gz.quarantined` on the share and starts with an empty
-directory rather than keeping the demo down.
+`fluxdb-data.tar.gz.quarantined` next to the new one and starts with an empty
+directory rather than keeping the demo down. If storage does not answer, it
+starts empty too, and saves nothing over the archive it could not read.
 
 ## Step 1 — Get this on `master`
 
@@ -84,8 +84,8 @@ The deploy workflow only runs from `master`. Merge the pull request that added
 
 It takes about five minutes and is safe to run again. It creates (or reuses,
 if you already ran the CodeLens one) the resource group `rg-portfolio`, the
-environment, the storage account and share, the managed identity GitHub
-Actions signs in as, and a monthly budget that emails you. The last lines print
+environment, the storage account, the managed identity GitHub Actions signs in
+as, and a monthly budget that emails you. The last lines print
 the address FluxDB will have, of the form
 `https://fluxdb.<random-name>.<region>.azurecontainerapps.io`.
 
@@ -142,7 +142,14 @@ curl --fail $BASE/api/cloud/config                              # demo_project_i
 curl -o /dev/null -w '%{http_code}\n' $BASE/api/v1/databases    # must be 401
 ```
 
-Then open the address and click **Explore the demo**.
+Then open the address and click **Explore the demo**. After a quiet spell the
+first load waits a few seconds for the app to start; that is the scale-to-zero
+working. To keep it awake for an interview, and then let it sleep again:
+
+```bash
+az containerapp update -n fluxdb -g rg-portfolio --min-replicas 1
+az containerapp update -n fluxdb -g rg-portfolio --min-replicas 0
+```
 
 Logs are streamed rather than stored (storing them in Log Analytics is billed
 per GB). While the app is running:
@@ -158,18 +165,33 @@ generated administration token for the `/api/v1` SDKs:
 az containerapp secret show -n fluxdb -g rg-portfolio --secret-name fluxdb-token --query value -o tsv
 ```
 
-## The warm-up window
+## Moving an older environment to express
 
-The first deploy records a 48-hour window in tags on the app (`warmup-from`,
-`warmup-until`) and adds a KEDA cron rule that holds one replica during it.
-Later deploys keep the same window, and the first deploy after it closes drops
-the rule. From then on the app only runs while it is being visited.
+An environment the setup script made before January 2027 is a standard one,
+where Azure takes about twenty seconds to wake a sleeping app. It is shared with
+CodeLens, whose **Switch to Azure Express** workflow changes it in place for both
+projects and at the same price. Let both deploy their current `master` first:
+older versions kept their data on an Azure Files share, which express cannot
+mount, and the deploy copies the last archive to Blob Storage by itself. The
+steps, and what happens if something goes wrong, are in
+[CodeLens's guide](https://github.com/ShravanJanwade/CodeLens/blob/master/docs/deploy-azure.md#moving-an-older-environment-to-express).
+
+## The warm-up window of a standard environment
+
+In a standard environment (`ENVIRONMENT_MODE=WorkloadProfiles` in the setup
+script), FluxDB stays on for its first 48 hours, visitors or not. The first
+deploy records the window in tags on the app (`warmup-from`, `warmup-until`) and
+adds a KEDA cron rule that holds one replica during it. Later deploys keep the
+same window, and the first deploy after it closes drops the rule. The window
+takes about a quarter of one month's free grant, so it normally costs nothing.
 
 - **Different length for the first deploy:** set the repository variable
   `FLUXDB_WARMUP_HOURS` before it runs (`0` turns the warm-up off).
-- **Keep it on for an interview or a demo day:** **Actions → Deploy to Azure →
-  Run workflow**, and enter a number of hours in `warmup_hours`. The new window
-  starts immediately.
+- **A new window later:** **Actions → Deploy to Azure → Run workflow**, and enter
+  a number of hours in `warmup_hours`. It starts immediately.
+
+An express environment has no scale rule that runs by the clock, and ignores
+both.
 
 ## GitHub sign-in
 
@@ -197,8 +219,8 @@ workflow.
 | `GH_OAUTH_CLIENT_ID`, `GH_OAUTH_CLIENT_SECRET` | secrets | Enable GitHub sign-in; `github-signin.sh` sets both (see above). |
 | `GEMINI_API_KEY` | secret | Enables the assistant and agent for registered accounts. |
 | `GEMINI_MODEL` | variable | Default `gemini-2.5-flash`. |
-| `IDLE_SHUTDOWN_SECONDS` | variable | Idle time before scaling to zero, default `1800`, minimum `300`. |
-| `FLUXDB_WARMUP_HOURS` | variable | Length of the first deploy's warm-up, default `48`. |
+| `IDLE_SHUTDOWN_SECONDS` | variable | Idle time before scaling to zero in a standard environment, default `1800`, minimum `300`. An express one decides this itself. |
+| `FLUXDB_WARMUP_HOURS` | variable | Length of the first deploy's warm-up in a standard environment, default `48`. |
 | `FLUXDB_TOKEN`, `FLUXDB_SESSION_SECRET` | secrets | Override the generated values, for example to keep Render's token. |
 
 GitHub secret names cannot start with `GITHUB_`, hence `GH_OAUTH_…`.
@@ -239,7 +261,7 @@ Blueprint sync from `render.yaml` afterwards: it still describes the full app
   month, and when the forecast passes $8. Twelve months of $8 is the whole
   credit; normal use is far below it.
 - To stop FluxDB completely: `az containerapp delete -n fluxdb -g rg-portfolio`.
-  The archives stay in the file share, and the next deploy restores them.
+  The archives stay in Blob Storage, and the next deploy restores them.
 - To remove everything for both projects: `az group delete -n rg-portfolio`.
 
 ## Troubleshooting
@@ -250,12 +272,9 @@ values with `TAG_OWNER`, `TAG_COST_CENTER` or `TAG_IAC_MANAGED`, add missing tag
 with `EXTRA_TAGS='Name=value'`, and re-run.
 
 **`ExpressEnvironmentResourceNotSupported` ('Storage' resources are not supported
-on express environments).** Newer Azure CLI versions create a lighter "express"
-environment by default, and express can't mount the file share or run the
-warm-up's cron rule. The script creates the environment from
-`deploy/azure/environment.bicep`, which asks for a standard one
-(`environmentMode: WorkloadProfiles`), and replaces an empty express environment
-it finds; pull the latest script and re-run.
+on express environments).** A version from before January 2027, which mounts a
+file share, is being deployed to an express environment. Deploy the current
+`master`, or run the latest setup script.
 
 **The environment fails in one region with an Azure-side error** (for example
 "There is not enough space on the disk"). The script removes the half-created
