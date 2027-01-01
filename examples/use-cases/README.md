@@ -41,7 +41,7 @@ copy. The market stream asks Coinbase (or Kraken, if Coinbase does not answer)
 only for the candles that closed since its watermark.
 
 FluxDB scales to zero when nobody uses it, so the first request after a quiet
-half hour waits for it to start. The pages say so and retry by themselves.
+spell waits for it to start. The pages say so and retry by themselves.
 
 ### Data model
 
@@ -111,7 +111,7 @@ and `npm run build` makes a production build.
 
 ## Keeping the hosted FluxDB cheap
 
-FluxDB runs on Azure Container Apps and stops 30 minutes after its last request.
+FluxDB runs on Azure Container Apps and stops a while after its last request.
 This app tries not to keep it awake for nothing:
 
 - Dashboards refresh every 30 or 60 seconds, but stop while the tab is hidden and

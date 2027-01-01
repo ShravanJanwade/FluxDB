@@ -1,13 +1,16 @@
 // FluxDB on Azure Container Apps.
 //
 // Deployed by .github/workflows/deploy-azure.yml on every push to master. The
-// shared environment, the Azure Files share and the deployment identity are
-// created once by deploy/azure/setup.sh; this template only owns the app.
+// shared environment, the storage account and the deployment identity are created
+// once by deploy/azure/setup.sh; this template owns the app and the blob container
+// its data archives are kept in.
 //
-// Cost model: the app scales to zero 30 minutes after the last request and is
-// billed nothing while it is at zero; the next visit starts it again in a few
-// seconds. During the optional warm-up window after the first deploy, a cron
-// rule holds one replica running whether or not anyone is visiting.
+// Cost model: the app scales to zero when nobody has used it for a while and is
+// billed nothing while it is at zero; the next visit starts it again. In an express
+// environment that takes a few seconds and the app goes back to sleep after about
+// five idle minutes. A standard environment needs about 20 seconds and waits
+// idleShutdownSeconds; during the optional warm-up window after the first deploy, a
+// cron rule holds one replica running there whether or not anyone is visiting.
 
 @description('Container image to run, for example ghcr.io/owner/fluxdb:<commit sha>.')
 param image string
@@ -21,17 +24,26 @@ param location string = resourceGroup().location
 @description('Name of the container app; also the first label of its public hostname.')
 param appName string = 'fluxdb'
 
-@description('Environment storage definition of the Azure Files share that holds data archives.')
-param storageName string = 'fluxdb-data'
+@description('Mode of that environment. Express wakes apps faster and accepts fewer settings.')
+param environmentMode string = 'WorkloadProfiles'
 
-@description('Seconds without a request before the app scales to zero.')
+@description('Storage account that holds the data archives, created by setup.sh.')
+param storageAccountName string
+
+@description('Blob container for the archives; created here.')
+param archiveContainer string = 'fluxdb-data'
+
+@description('When the signed URL the app reads and writes its archives with expires. Every deploy issues a new one.')
+param archiveAccessUntil string = dateTimeAdd(utcNow('yyyy-MM-ddTHH:mm:ssZ'), 'P3Y', 'yyyy-MM-ddTHH:mm:ssZ')
+
+@description('Seconds without a request before the app scales to zero. An express environment decides this itself.')
 @minValue(300)
 param idleShutdownSeconds int = 1800
 
 @description('Tags the subscription\'s policies require, set by setup.sh as the AZURE_TAGS repository variable.')
 param tags object = {}
 
-@description('Warm-up window, as UTC cron expressions "minute hour day month *". Empty once it has passed.')
+@description('Warm-up window, as UTC cron expressions "minute hour day month *". Empty once it has passed, and not used in an express environment.')
 param warmupCronStart string = ''
 param warmupCronEnd string = ''
 
@@ -66,6 +78,33 @@ resource environment 'Microsoft.App/managedEnvironments@2025-01-01' existing = {
   name: environmentName
 }
 
+resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
+  name: storageAccountName
+
+  resource blobs 'blobServices' existing = {
+    name: 'default'
+
+    resource archives 'containers' = {
+      name: archiveContainer
+      properties: {
+        publicAccess: 'None'
+      }
+    }
+  }
+}
+
+// Opens this one container to the app, for reading and replacing blobs in it.
+var archiveAccess = storage.listServiceSas('2023-05-01', {
+  canonicalizedResource: '/blob/${storageAccountName}/${archiveContainer}'
+  signedResource: 'c'
+  signedPermission: 'rcw'
+  signedProtocol: 'https'
+  signedExpiry: archiveAccessUntil
+  keyToSign: 'key1'
+}).serviceSasToken
+
+var express = toLower(environmentMode) == 'express'
+
 // Known before the app exists, so PUBLIC_BASE_URL is right on the first deploy.
 var origin = 'https://${appName}.${environment.properties.defaultDomain}'
 var githubOAuth = !empty(githubClientId) && !empty(githubClientSecret)
@@ -74,6 +113,10 @@ var secrets = concat(
   [
     { name: 'fluxdb-token', value: fluxdbToken }
     { name: 'session-secret', value: sessionSecret }
+    {
+      name: 'archive-url'
+      value: '${storage.properties.primaryEndpoints.blob}${archiveContainer}?${archiveAccess}'
+    }
   ],
   empty(databaseUrl) ? [] : [{ name: 'database-url', value: databaseUrl }],
   githubOAuth ? [{ name: 'github-client-secret', value: githubClientSecret }] : [],
@@ -83,10 +126,11 @@ var secrets = concat(
 var settings = concat(
   [
     { name: 'FLUXDB_ADDR', value: '0.0.0.0:8086' }
-    // Local disk, archived to PERSIST_DIR by fluxdb-persist (persist-datadir.sh).
+    // Local disk, which is empty on every start. fluxdb-persist (persist-datadir.sh)
+    // restores it from Blob Storage and archives it back.
     { name: 'FLUXDB_DATA_DIR', value: '/app/data' }
     { name: 'FLUXDB_STATIC_DIR', value: '/app/web' }
-    { name: 'PERSIST_DIR', value: '/persist' }
+    { name: 'PERSIST_URL', secretRef: 'archive-url' }
     { name: 'PUBLIC_BASE_URL', value: origin }
     { name: 'FLUXDB_TOKEN', secretRef: 'fluxdb-token' }
     { name: 'FLUXDB_SESSION_SECRET', secretRef: 'session-secret' }
@@ -102,7 +146,7 @@ var settings = concat(
   empty(geminiApiKey) ? [] : [{ name: 'GEMINI_API_KEY', secretRef: 'gemini-api-key' }]
 )
 
-var warmupRules = empty(warmupCronStart)
+var warmupRules = express || empty(warmupCronStart)
   ? []
   : [
       {
@@ -127,13 +171,16 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
     { project: 'fluxdb' },
     empty(warmupUntil) ? {} : { 'warmup-from': warmupFrom, 'warmup-until': warmupUntil }
   )
+  dependsOn: [
+    storage::blobs::archives
+  ]
   properties: {
     environmentId: environment.id
-    // The environment's only profile: per-second billing, scale to zero.
-    workloadProfileName: 'Consumption'
+    // A standard environment's only profile: per-second billing, scale to zero.
+    ...(express ? {} : { workloadProfileName: 'Consumption' })
     configuration: {
       activeRevisionsMode: 'Single'
-      maxInactiveRevisions: 3
+      ...(express ? {} : { maxInactiveRevisions: 3 })
       ingress: {
         external: true
         targetPort: 8086
@@ -143,8 +190,6 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
       secrets: secrets
     }
     template: {
-      // Room for the server to flush its memtables and the last archive to upload.
-      terminationGracePeriodSeconds: 120
       containers: [
         {
           name: 'fluxdb'
@@ -154,23 +199,19 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
             memory: '0.5Gi'
           }
           env: settings
-          volumeMounts: [
-            {
-              volumeName: 'persist'
-              mountPath: '/persist'
-            }
-          ]
           probes: [
             {
+              // The server listens once its data is restored and open. Looking
+              // every second lets a waiting visitor in as soon as it does; these
+              // are the values Azure uses by default.
               type: 'Startup'
-              httpGet: {
-                path: '/health'
+              tcpSocket: {
                 port: 8086
               }
-              initialDelaySeconds: 2
-              periodSeconds: 5
+              initialDelaySeconds: 1
+              periodSeconds: 1
               timeoutSeconds: 3
-              failureThreshold: 10
+              failureThreshold: 240
             }
             {
               type: 'Readiness'
@@ -178,9 +219,9 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
                 path: '/health'
                 port: 8086
               }
-              periodSeconds: 10
+              periodSeconds: 2
               timeoutSeconds: 3
-              failureThreshold: 3
+              failureThreshold: 5
             }
             {
               type: 'Liveness'
@@ -199,8 +240,7 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
         // One replica at most: a data directory has a single owner.
         minReplicas: 0
         maxReplicas: 1
-        cooldownPeriod: idleShutdownSeconds
-        pollingInterval: 30
+        ...(express ? {} : { cooldownPeriod: idleShutdownSeconds, pollingInterval: 30 })
         rules: concat(
           [
             {
@@ -215,15 +255,6 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
           warmupRules
         )
       }
-      volumes: [
-        {
-          name: 'persist'
-          storageType: 'AzureFile'
-          storageName: storageName
-          // The container runs as the image's `fluxdb` user (uid 10001).
-          mountOptions: 'dir_mode=0777,file_mode=0777,uid=10001,gid=10001'
-        }
-      ]
     }
   }
 }

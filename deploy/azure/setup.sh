@@ -13,8 +13,8 @@
 #   - Container Apps environment cae-portfolio, without Log
 #     Analytics: logs are streamed on demand rather than stored
 #     and billed per GB
-#   - a storage account with the fluxdb-data file share, where
-#     the data directory survives the app scaling to zero
+#   - a storage account, where archives of the data directory
+#     survive the app scaling to zero
 #   - the managed identity GitHub Actions signs in as (OIDC, so
 #     no password or secret is ever stored in GitHub)
 #   - a monthly budget that emails you before credit is wasted
@@ -24,9 +24,9 @@
 #
 # and then sets the repository variables .github/workflows/
 # deploy-azure.yml reads. CodeLens ships the same script: both
-# projects share everything above except their app and file
-# share, so running the second one only adds what it needs.
-# Re-running either is safe.
+# projects share everything above except their app, so running
+# the second one only adds what it needs. Re-running either is
+# safe.
 #
 # Every setting below can be overridden, for example:
 #   LOCATION=eastus2 bash FluxDB/deploy/azure/setup.sh
@@ -34,13 +34,15 @@
 set -euo pipefail
 
 APP_NAME="${APP_NAME:-fluxdb}"
-SHARE_NAME="${SHARE_NAME:-fluxdb-data}"
 WORKFLOW_FILE="deploy-azure.yml"
 
 RESOURCE_GROUP="${RESOURCE_GROUP:-rg-portfolio}"
 ENVIRONMENT="${ENVIRONMENT:-cae-portfolio}"
 IDENTITY="${IDENTITY:-id-portfolio-github}"
 LOCATION="${LOCATION:-}"
+# For a new environment: Express, or WorkloadProfiles for a standard one, which
+# wakes a sleeping app more slowly. An existing environment stays what it is.
+ENVIRONMENT_MODE="${ENVIRONMENT_MODE:-Express}"
 BUDGET_NAME="${BUDGET_NAME:-portfolio-monthly}"
 BUDGET_AMOUNT="${BUDGET_AMOUNT:-8}"
 BUDGET_EMAIL="${BUDGET_EMAIL:-}"
@@ -186,7 +188,7 @@ reason() {
 # availability check refuses one. Anything else, such as a policy demanding a
 # tag, would fail the same way everywhere, so it stops with Azure's message.
 refused() {
-  grep -qiE 'RequestDisallowedByAzure|LocationNotAvailableForResourceType|is not available for resource|NoRegisteredProviderFound|not allowed to create environments in region|CapacityHeavyUsage|SkuNotAvailable' "$errors" && return 0
+  grep -qiE 'RequestDisallowedByAzure|ExpressEnvironmentNotAvailableInRegion|LocationNotAvailableForResourceType|is not available for resource|NoRegisteredProviderFound|not allowed to create environments in region|CapacityHeavyUsage|SkuNotAvailable' "$errors" && return 0
   grep -qi 'RequestDisallowedByPolicy' "$errors" && grep -qiE 'location|region' "$errors" && ! grep -qi 'tag' "$errors"
 }
 
@@ -207,6 +209,12 @@ env_state() {
     --query properties.provisioningState -o tsv 2>/dev/null || true
 }
 
+# Express or WorkloadProfiles, or nothing when Azure does not say.
+env_mode() {
+  az containerapp env show --name "$ENVIRONMENT" --resource-group "$RESOURCE_GROUP" \
+    --query properties.environmentMode -o tsv 2>/dev/null || true
+}
+
 # A failed creation can leave the environment behind in a Failed state, which
 # blocks creating it again, here or in another region.
 remove_broken_env() {
@@ -218,21 +226,7 @@ remove_broken_env() {
 }
 
 step "Region, resource group and Container Apps environment"
-# The CLI now creates "express" environments by default, and those cannot mount
-# an Azure Files share or run the cron scale rule FluxDB's warm-up uses. So the
-# environment comes from environment.bicep, which asks for a standard one by
-# name, and an empty express one left by an earlier run is replaced.
 state="$(env_state)"
-if [ "$state" = "Succeeded" ] &&
-  [ "$(az containerapp env show --name "$ENVIRONMENT" --resource-group "$RESOURCE_GROUP" --query properties.environmentMode -o tsv 2>/dev/null)" = "Express" ]; then
-  apps="$(az containerapp list --resource-group "$RESOURCE_GROUP" --environment "$ENVIRONMENT" --query 'length(@)' -o tsv 2>/dev/null || echo 0)"
-  [ "$apps" = "0" ] ||
-    fail "Environment $ENVIRONMENT is an express environment, which cannot mount the file share, and it already has apps. Delete them, or the environment, and re-run."
-  info "environment $ENVIRONMENT is an express environment, which cannot mount the file share"
-  info "recreating it as a standard environment (a minute or two to remove it)..."
-  az containerapp env delete --name "$ENVIRONMENT" --resource-group "$RESOURCE_GROUP" --yes -o none
-  state=""
-fi
 case "$state" in
   "" | Succeeded) ;;
   Failed | Canceled | UpgradeFailed)
@@ -245,6 +239,10 @@ esac
 if [ "$state" = "Succeeded" ]; then
   LOCATION="$(az containerapp env show --name "$ENVIRONMENT" --resource-group "$RESOURCE_GROUP" --query location -o tsv | tr -d ' ' | tr '[:upper:]' '[:lower:]')"
   info "reusing environment $ENVIRONMENT in $LOCATION"
+  if [ "$(env_mode)" = "WorkloadProfiles" ]; then
+    info "it is a standard environment; CodeLens's 'Switch to Azure Express' workflow"
+    info "makes it one that wakes both apps in a few seconds"
+  fi
 else
   if [ -n "$LOCATION" ]; then
     candidates="$LOCATION"
@@ -275,7 +273,7 @@ else
     info "creating environment $ENVIRONMENT in $region (about 3 minutes)..."
     if az deployment group create --resource-group "$RESOURCE_GROUP" --name "environment-$(date +%s)" \
       --template-file "$repo_root/deploy/azure/environment.bicep" \
-      --parameters name="$ENVIRONMENT" location="$region" tags="$TAGS_JSON" -o none 2>"$errors"; then
+      --parameters name="$ENVIRONMENT" location="$region" mode="$ENVIRONMENT_MODE" tags="$TAGS_JSON" -o none 2>"$errors"; then
       created="$region"
       break
     fi
@@ -290,11 +288,8 @@ else
   done
   [ -n "$created" ] || fail "No region worked ($candidates); Azure's reasons are above. If they name your region list, find it under Azure Portal > Policy > Assignments > 'Allowed resource deployment regions' and re-run with LOCATION=<region>; otherwise wait a while and re-run."
   LOCATION="$created"
-  mode="$(az containerapp env show --name "$ENVIRONMENT" --resource-group "$RESOURCE_GROUP" --query properties.environmentMode -o tsv 2>/dev/null || true)"
-  if [ "$mode" = "Express" ]; then
-    fail "Azure made $ENVIRONMENT an express environment even though environment.bicep asks for WorkloadProfiles, so this subscription may only offer express environments, which cannot hold the file share. Stopping before anything else is created."
-  fi
-  info "environment $ENVIRONMENT is ready in $LOCATION (${mode:-standard})"
+  mode="$(env_mode)"
+  info "environment $ENVIRONMENT is ready in $LOCATION (${mode:-$ENVIRONMENT_MODE})"
 fi
 DOMAIN="$(az containerapp env show --name "$ENVIRONMENT" --resource-group "$RESOURCE_GROUP" --query properties.defaultDomain -o tsv)"
 
@@ -312,24 +307,7 @@ if [ -z "$storage_account" ]; then
     fail "Could not create storage account $storage_account."
   fi
 fi
-info "storage account $storage_account"
-if ! az storage share-rm show --resource-group "$RESOURCE_GROUP" --storage-account "$storage_account" \
-  --name "$SHARE_NAME" -o none 2>/dev/null; then
-  # Pay-as-you-go share: billed for the few MB actually stored, capped at 5 GiB.
-  az storage share-rm create --resource-group "$RESOURCE_GROUP" --storage-account "$storage_account" \
-    --name "$SHARE_NAME" --quota 5 --access-tier TransactionOptimized -o none
-fi
-info "file share $SHARE_NAME"
-if ! az containerapp env storage show --name "$ENVIRONMENT" --resource-group "$RESOURCE_GROUP" \
-  --storage-name "$SHARE_NAME" -o none 2>/dev/null; then
-  storage_key="$(az storage account keys list --resource-group "$RESOURCE_GROUP" \
-    --account-name "$storage_account" --query '[0].value' -o tsv)"
-  az containerapp env storage set --name "$ENVIRONMENT" --resource-group "$RESOURCE_GROUP" \
-    --storage-name "$SHARE_NAME" --azure-file-account-name "$storage_account" \
-    --azure-file-account-key "$storage_key" --azure-file-share-name "$SHARE_NAME" \
-    --access-mode ReadWrite -o none
-fi
-info "environment storage $SHARE_NAME is linked to $ENVIRONMENT"
+info "storage account $storage_account; the deploy creates the fluxdb-data container in it"
 
 step "Identity for GitHub Actions"
 if ! az identity show --name "$IDENTITY" --resource-group "$RESOURCE_GROUP" -o none 2>/dev/null; then

@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       warmup_hours:
-        description: Keep FluxDB running for this many hours from now, visitors or not. Blank keeps the current window.
+        description: Keep FluxDB running for this many hours from now, visitors or not. Blank keeps the current window. Standard environments only.
         required: false
         default: ''
 
@@ -93,12 +93,43 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+      # The app has to be in the environment's region, and the template leaves
+      # out what an express environment does not accept.
+      - name: Look up the environment and the storage account
+        id: azure
+        env:
+          SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          ENVIRONMENT: ${{ vars.AZURE_CONTAINERAPPS_ENVIRONMENT }}
+        run: |
+          set -euo pipefail
+          environment="$(az rest --method get --url "https://management.azure.com/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$RESOURCE_GROUP/providers/Microsoft.App/managedEnvironments/$ENVIRONMENT?api-version=2026-07-01")"
+          storage="$(az storage account list --resource-group "$RESOURCE_GROUP" --query "[?tags.portfolio=='shared'] | [0].name" -o tsv)"
+          if [ -z "$storage" ]; then
+            echo "::error::$RESOURCE_GROUP has no storage account for the data archives. Run deploy/azure/setup.sh first."
+            exit 1
+          fi
+          {
+            jq -r '"location=\(.location)", "mode=\(.properties.environmentMode // "WorkloadProfiles")"' <<< "$environment"
+            echo "storage=$storage"
+          } | tee -a "$GITHUB_OUTPUT"
+
+      - name: Bring the data over if it is still on Azure Files
+        env:
+          SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          STORAGE_ACCOUNT: ${{ steps.azure.outputs.storage }}
+        run: bash deploy/azure/import-archive.sh "$APP_NAME" fluxdb-data fluxdb-data.tar.gz
+
       - name: Deploy
         id: deploy
         env:
           SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
           ENVIRONMENT: ${{ vars.AZURE_CONTAINERAPPS_ENVIRONMENT }}
+          ENVIRONMENT_MODE: ${{ steps.azure.outputs.mode }}
+          LOCATION: ${{ steps.azure.outputs.location }}
+          STORAGE_ACCOUNT: ${{ steps.azure.outputs.storage }}
           IMAGE: ${{ steps.image.outputs.name }}:${{ github.sha }}
           IDLE_SHUTDOWN_SECONDS: ${{ vars.IDLE_SHUTDOWN_SECONDS }}
           AZURE_TAGS: ${{ vars.AZURE_TAGS }}
@@ -133,8 +164,17 @@ jobs:
           # Warm-up: on the first deploy FluxDB stays on for FLUXDB_WARMUP_HOURS
           # (48 by default) before it starts scaling to zero. The window is kept
           # in tags on the app so later deploys do not restart it; running this
-          # workflow by hand with warmup_hours starts a new one.
-          if az rest --method get --url "$app_url?$api" -o none 2>/dev/null; then
+          # workflow by hand with warmup_hours starts a new one. An express
+          # environment cannot hold an app on by the clock, and wakes it quickly
+          # enough not to need to.
+          if [ "$ENVIRONMENT_MODE" = "Express" ]; then
+            from=""
+            until=""
+            hours=0
+            if [ -n "$REQUESTED_WARMUP_HOURS" ]; then
+              echo "::warning::An express environment has no warm-up window; warmup_hours was ignored"
+            fi
+          elif az rest --method get --url "$app_url?$api" -o none 2>/dev/null; then
             tags="$(az rest --method get --url "$app_url?$api" --query tags -o json)"
             from="$(jq -r '."warmup-from" // empty' <<< "$tags")"
             until="$(jq -r '."warmup-until" // empty' <<< "$tags")"
@@ -160,15 +200,15 @@ jobs:
             echo "No warm-up window: FluxDB scales to zero when idle"
           fi
 
-          location="$(az resource show --resource-group "$RESOURCE_GROUP" --name "$ENVIRONMENT" \
-            --resource-type Microsoft.App/managedEnvironments --query location -o tsv)"
           # Tags the subscription's policies require, as setup.sh recorded them.
           required_tags="${AZURE_TAGS:-}"
           if [ -z "$required_tags" ]; then required_tags='{}'; fi
           jq -n \
             --arg image "$IMAGE" \
             --arg environment "$ENVIRONMENT" \
-            --arg location "$location" \
+            --arg mode "$ENVIRONMENT_MODE" \
+            --arg location "$LOCATION" \
+            --arg storage "$STORAGE_ACCOUNT" \
             --argjson idle "${IDLE_SHUTDOWN_SECONDS:-1800}" \
             --argjson tags "$required_tags" \
             --arg cronStart "$cron_start" \
@@ -188,7 +228,9 @@ jobs:
               parameters: {
                 image: {value: $image},
                 environmentName: {value: $environment},
+                environmentMode: {value: $mode},
                 location: {value: $location},
+                storageAccountName: {value: $storage},
                 idleShutdownSeconds: {value: $idle},
                 tags: {value: $tags},
                 warmupCronStart: {value: $cronStart},
@@ -218,7 +260,8 @@ jobs:
           URL: ${{ steps.deploy.outputs.url }}
           RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
         run: |
-          # The first request starts the app from zero if it is not running.
+          # The new image is pulled for the first time here, so this start takes
+          # longer than the ones visitors wait for.
           for _ in $(seq 1 30); do
             if curl -fsS --max-time 60 "$URL/health" > /dev/null; then
               # The control plane is up with its showcase, and the token API

@@ -225,8 +225,8 @@ export function LoadState<T>({ live }: { live: Live<T> }) {
         <div>
           <strong>Waking FluxDB… {seconds > 0 ? `${seconds} s` : ""}</strong>
           <p>
-            FluxDB runs on Azure Container Apps and scales to zero after 30 quiet minutes, so the first request starts
-            it. This usually takes 10 to 40 seconds; the page fills in by itself.
+            FluxDB runs on Azure Container Apps and scales to zero when nobody is using it, so the first request starts
+            it. The page fills in by itself as soon as it is up.
           </p>
         </div>
       </div>
